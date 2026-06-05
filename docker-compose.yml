@@ -1,0 +1,23 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: stickyflow-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-stickyflow}
+      MYSQL_USER: ${DB_USER:-stickyflow}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-stickyflow-password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-stickyflow-root-password}
+    ports:
+      - "${DB_PORT:-33066}:3306"
+    volumes:
+      - stickyflow_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  stickyflow_mysql_data:

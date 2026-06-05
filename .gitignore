@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment / secrets — never commit real secrets.
+.env
+.env.local
+.env.*.local
+.kanban-bridge.local
+# Keep the non-secret template tracked.
+!.env.example
+
+# Test / coverage
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.kiro/
+.vscode/
+.planning/

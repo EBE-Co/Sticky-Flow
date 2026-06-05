@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Permanent+Marker&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .sticky-note-shadow {
+            box-shadow: 0px 2px 4px rgba(0,0,0,0.3), 0px 8px 16px rgba(0,0,0,0.2);
+        }
+        .adhesive-strip {
+            background: rgba(0, 0, 0, 0.1);
+            height: 12px;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .kanban-scroll::-webkit-scrollbar {
+            height: 8px;
+        }
+        .kanban-scroll::-webkit-scrollbar-track {
+            background: #141313;
+        }
+        .kanban-scroll::-webkit-scrollbar-thumb {
+            background: #353434;
+            border-radius: 10px;
+        }
+        .marker-font {
+            font-family: 'Permanent Marker', cursive;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary-fixed-dim": "#dab9ff",
+                        "surface-bright": "#3a3939",
+                        "on-primary-fixed": "#1c1b1b",
+                        "secondary-fixed": "#eedbff",
+                        "secondary-container": "#602b9d",
+                        "on-error": "#690005",
+                        "on-tertiary": "#32302f",
+                        "surface": "#141313",
+                        "primary-container": "#121212",
+                        "surface-variant": "#353434",
+                        "primary-fixed": "#e5e2e1",
+                        "surface-container-lowest": "#0e0e0e",
+                        "on-error-container": "#ffdad6",
+                        "surface-container-low": "#1c1b1b",
+                        "surface-dim": "#141313",
+                        "on-secondary": "#460283",
+                        "on-secondary-fixed": "#2a0053",
+                        "on-primary": "#313030",
+                        "on-tertiary-fixed": "#1c1b1a",
+                        "on-secondary-fixed-variant": "#5e289b",
+                        "on-primary-fixed-variant": "#474646",
+                        "inverse-on-surface": "#313030",
+                        "tertiary-fixed": "#e6e1df",
+                        "on-tertiary-fixed-variant": "#484645",
+                        "inverse-primary": "#5f5e5e",
+                        "on-background": "#e5e2e1",
+                        "surface-container-high": "#2b2a2a",
+                        "error-container": "#93000a",
+                        "outline": "#8e9192",
+                        "on-primary-container": "#7e7d7d",
+                        "tertiary-fixed-dim": "#cac6c3",
+                        "inverse-surface": "#e5e2e1",
+                        "surface-container": "#201f1f",
+                        "tertiary": "#cac6c3",
+                        "surface-tint": "#c8c6c5",
+                        "outline-variant": "#444748",
+                        "tertiary-container": "#131211",
+                        "on-secondary-container": "#cfa7ff",
+                        "primary-fixed-dim": "#c8c6c5",
+                        "primary": "#c8c6c5",
+                        "error": "#ffb4ab",
+                        "secondary": "#dab9ff",
+                        "surface-container-highest": "#353434",
+                        "on-surface": "#e5e2e1",
+                        "on-surface-variant": "#c4c7c7",
+                        "background": "#141313",
+                        "on-tertiary-container": "#807d7b"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "gutter": "16px",
+                        "unit": "4px",
+                        "column-width": "320px",
+                        "margin-page": "32px",
+                        "card-padding": "20px"
+                    },
+                    "fontFamily": {
+                        "display-lg": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "title-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "body-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                        "title-sm": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+</head>
+<body class="bg-background text-on-surface font-body-md overflow-hidden flex h-screen">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col h-full py-32 px-4 bg-surface-container-low border-r border-outline-variant w-column-width flex-shrink-0">
+<div class="flex items-center gap-3 mb-10 px-2">
+<div class="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center text-on-secondary">
+<span class="material-symbols-outlined">dashboard_customize</span>
+</div>
+<div>
+<h2 class="font-title-sm text-title-sm text-on-surface">Main Workspace</h2>
+<p class="text-[10px] uppercase tracking-widest text-on-surface-variant opacity-70">Product Team</p>
+</div>
+</div>
+<nav class="flex-1 space-y-2">
+<!-- Active Tab: Active Sprint (as it's a kanban view) -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all active:scale-95 rounded-xl" href="#">
+<span class="material-symbols-outlined" data-icon="folder">folder</span>
+<span class="font-label-caps text-label-caps">All Projects</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-secondary-fixed-dim font-bold bg-secondary-container rounded-xl transition-all active:scale-95" href="#">
+<span class="material-symbols-outlined" data-icon="bolt">bolt</span>
+<span class="font-label-caps text-label-caps">Active Sprint</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all active:scale-95 rounded-xl" href="#">
+<span class="material-symbols-outlined" data-icon="list">list</span>
+<span class="font-label-caps text-label-caps">Backlog</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all active:scale-95 rounded-xl" href="#">
+<span class="material-symbols-outlined" data-icon="check_circle">check_circle</span>
+<span class="font-label-caps text-label-caps">Completed</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-all active:scale-95 rounded-xl" href="#">
+<span class="material-symbols-outlined" data-icon="archive">archive</span>
+<span class="font-label-caps text-label-caps">Archived</span>
+</a>
+</nav>
+<button class="mt-auto mb-6 w-full py-3 rounded-xl bg-on-surface text-surface font-bold text-label-caps hover:opacity-90 transition-opacity">
+            + New Project
+        </button>
+<div class="border-t border-outline-variant pt-6 space-y-2">
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+<span class="font-label-caps text-label-caps">Help</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="chat_bubble">chat_bubble</span>
+<span class="font-label-caps text-label-caps">Feedback</span>
+</a>
+</div>
+</aside>
+<div class="flex flex-col flex-1 overflow-hidden">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center px-gutter w-full h-16 bg-surface shadow-sm z-10">
+<div class="flex items-center gap-8">
+<h1 class="font-display-lg text-display-lg text-on-surface">StickyFlow</h1>
+<nav class="hidden lg:flex items-center gap-6">
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:opacity-80" href="#">Boards</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:opacity-80" href="#">Team</a>
+<a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:opacity-80" href="#">Analytics</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative hidden sm:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">search</span>
+<input class="bg-surface-container-high border-none rounded-full py-1.5 pl-10 pr-4 text-body-sm w-64 focus:ring-1 focus:ring-primary outline-none" placeholder="Search tasks..." type="text"/>
+</div>
+<button class="material-symbols-outlined text-on-surface-variant hover:text-on-surface p-2" data-icon="notifications">notifications</button>
+<button class="material-symbols-outlined text-on-surface-variant hover:text-on-surface p-2" data-icon="settings">settings</button>
+<img alt="User profile" class="w-8 h-8 rounded-full border border-outline-variant ml-2 cursor-pointer" src="assets/avatars/profile-header.png"/>
+</div>
+</header>
+<!-- Kanban Board Area -->
+<main class="flex-1 overflow-x-auto overflow-y-hidden bg-[#121212] p-gutter kanban-scroll">
+<div class="flex gap-gutter h-full min-w-max">
+<!-- To Do Column -->
+<div class="w-column-width flex flex-col h-full bg-[#1E1E1E] border border-[#2C2C2C] rounded-xl">
+<div class="p-4 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">To Do</span>
+<span class="bg-surface-container-high text-on-surface-variant text-[10px] px-2 py-0.5 rounded-full">3</span>
+</div>
+<button class="material-symbols-outlined text-on-surface-variant hover:text-on-surface">more_horiz</button>
+</div>
+<div class="flex-1 overflow-y-auto px-4 py-2 space-y-3 kanban-scroll">
+<!-- Sticky Note: Yellow -->
+<div class="relative bg-[#FFEB3B] text-[#121212] p-card-padding rounded-sm sticky-note-shadow rotate-[-0.8deg] transition-transform hover:scale-[1.02] hover:rotate-0 cursor-grab active:cursor-grabbing">
+<div class="adhesive-strip"></div>
+<h3 class="marker-font text-xl mb-2">Research Phase</h3>
+<p class="text-body-sm mb-4">Analyze competitor board layouts and tactile physics in React.</p>
+<div class="flex justify-between items-end">
+<span class="bg-black/15 text-[10px] font-bold px-2 py-1 rounded">RESEARCH</span>
+<img alt="Assignee" class="w-6 h-6 rounded-full border border-black/10" src="assets/avatars/assignee-research.png"/>
+</div>
+</div>
+<!-- Sticky Note: Pink -->
+<div class="relative bg-[#F48FB1] text-[#121212] p-card-padding rounded-sm sticky-note-shadow rotate-[1.2deg] transition-transform hover:scale-[1.02] hover:rotate-0 cursor-grab active:cursor-grabbing">
+<div class="adhesive-strip"></div>
+<h3 class="marker-font text-xl mb-2">Design Icons</h3>
+<p class="text-body-sm mb-4">Create custom marker-style icons for the UI components.</p>
+<div class="flex justify-between items-end">
+<span class="bg-black/15 text-[10px] font-bold px-2 py-1 rounded">DESIGN</span>
+<img alt="Assignee" class="w-6 h-6 rounded-full border border-black/10" src="assets/avatars/assignee-design.png"/>
+</div>
+</div>
+<!-- Sticky Note: Blue -->
+<div class="relative bg-[#90CAF9] text-[#121212] p-card-padding rounded-sm sticky-note-shadow rotate-[-0.5deg] transition-transform hover:scale-[1.02] hover:rotate-0 cursor-grab active:cursor-grabbing">
+<div class="adhesive-strip"></div>
+<h3 class="marker-font text-xl mb-2">Shadow Physics</h3>
+<p class="text-body-sm mb-4">Refine multi-layered shadows to feel more realistic on dark mode.</p>
+<div class="flex justify-between items-end">
+<span class="bg-black/15 text-[10px] font-bold px-2 py-1 rounded">UI/UX</span>
+<img alt="Assignee" class="w-6 h-6 rounded-full border border-black/10" src="assets/avatars/assignee-shadow.png"/>
+</div>
+</div>
+</div>
+<div class="p-4 border-t border-[#2C2C2C]">
+<button class="w-full flex items-center justify-center gap-2 py-2 border-2 border-dashed border-[#2C2C2C] text-on-surface-variant hover:bg-surface-variant hover:text-on-surface rounded-lg transition-all text-label-caps">
+<span class="material-symbols-outlined text-sm">add</span> Add Task
+                        </button>
+</div>
+</div>
+<!-- In Progress Column -->
+<div class="w-column-width flex flex-col h-full bg-[#1E1E1E] border border-[#2C2C2C] rounded-xl">
+<div class="p-4 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">In Progress</span>
+<span class="bg-surface-container-high text-on-surface-variant text-[10px] px-2 py-0.5 rounded-full">2</span>
+</div>
+<button class="material-symbols-outlined text-on-surface-variant hover:text-on-surface">more_horiz</button>
+</div>
+<div class="flex-1 overflow-y-auto px-4 py-2 space-y-3 kanban-scroll">
+<!-- Sticky Note: Green -->
+<div class="relative bg-[#A5D6A7] text-[#121212] p-card-padding rounded-sm sticky-note-shadow rotate-[0.9deg] transition-transform hover:scale-[1.02] hover:rotate-0 cursor-grab active:cursor-grabbing">
+<div class="adhesive-strip"></div>
+<h3 class="marker-font text-xl mb-2">Backend API</h3>
+<p class="text-body-sm mb-4">Integrating the drag and drop persistence with Postgres.</p>
+<div class="flex justify-between items-end">
+<span class="bg-black/15 text-[10px] font-bold px-2 py-1 rounded">BACKEND</span>
+<img alt="Assignee" class="w-6 h-6 rounded-full border border-black/10" src="assets/avatars/assignee-backend.png"/>
+</div>
+</div>
+<!-- Sticky Note: Yellow (In development/high elevation) -->
+<div class="relative bg-[#FFEB3B] text-[#121212] p-card-padding rounded-sm shadow-xl scale-[1.03] rotate-[3deg] cursor-grabbing border-2 border-white/20">
+<div class="adhesive-strip"></div>
+<h3 class="marker-font text-xl mb-2">Refactor CSS</h3>
+<p class="text-body-sm mb-4">Moving shared components to a centralized design system folder.</p>
+<div class="flex justify-between items-end">
+<span class="bg-black/15 text-[10px] font-bold px-2 py-1 rounded">DEV</span>
+<img alt="Assignee" class="w-6 h-6 rounded-full border border-black/10" src="assets/avatars/assignee-refactor.png"/>
+</div>
+</div>
+</div>
+<div class="p-4 border-t border-[#2C2C2C]">
+<button class="w-full flex items-center justify-center gap-2 py-2 border-2 border-dashed border-[#2C2C2C] text-on-surface-variant hover:bg-surface-variant hover:text-on-surface rounded-lg transition-all text-label-caps">
+<span class="material-symbols-outlined text-sm">add</span> Add Task
+                        </button>
+</div>
+</div>
+<!-- Done Column -->
+<div class="w-column-width flex flex-col h-full bg-[#1E1E1E] border border-[#2C2C2C] rounded-xl">
+<div class="p-4 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Done</span>
+<span class="bg-surface-container-high text-on-surface-variant text-[10px] px-2 py-0.5 rounded-full">1</span>
+</div>
+<button class="material-symbols-outlined text-on-surface-variant hover:text-on-surface">more_horiz</button>
+</div>
+<div class="flex-1 overflow-y-auto px-4 py-2 space-y-3 kanban-scroll">
+<!-- Sticky Note: Blue (Done) -->
+<div class="relative bg-[#90CAF9] text-[#121212] p-card-padding rounded-sm sticky-note-shadow rotate-[-1.1deg] opacity-70 grayscale-[0.2] transition-transform hover:scale-[1.02] hover:rotate-0 cursor-grab active:cursor-grabbing">
+<div class="adhesive-strip"></div>
+<h3 class="marker-font text-xl mb-2 line-through decoration-black/40">App Icon</h3>
+<p class="text-body-sm mb-4">Finalizing the logo for App Store submission.</p>
+<div class="flex justify-between items-end">
+<span class="bg-black/15 text-[10px] font-bold px-2 py-1 rounded">DONE</span>
+<img alt="Assignee" class="w-6 h-6 rounded-full border border-black/10" src="assets/avatars/assignee-appicon.png"/>
+</div>
+</div>
+</div>
+<div class="p-4 border-t border-[#2C2C2C]">
+<button class="w-full flex items-center justify-center gap-2 py-2 border-2 border-dashed border-[#2C2C2C] text-on-surface-variant hover:bg-surface-variant hover:text-on-surface rounded-lg transition-all text-label-caps">
+<span class="material-symbols-outlined text-sm">add</span> Add Task
+                        </button>
+</div>
+</div>
+<!-- Background Empty Column for aesthetic balance -->
+<div class="w-column-width flex flex-col h-full border border-dashed border-[#2C2C2C] rounded-xl opacity-30">
+<div class="flex-1 flex items-center justify-center">
+<span class="material-symbols-outlined text-4xl">add_circle</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Floating Action Button -->
+<button class="fixed bottom-8 right-8 w-14 h-14 bg-secondary text-on-secondary rounded-full shadow-lg flex items-center justify-center hover:scale-110 active:scale-90 transition-transform z-20">
+<span class="material-symbols-outlined">add</span>
+</button>
+<script>
+        // Micro-interaction for cards
+        document.querySelectorAll('.sticky-note-shadow').forEach(card => {
+            card.addEventListener('mousedown', () => {
+                card.style.zIndex = '50';
+                card.style.transform = 'scale(1.05) rotate(3deg)';
+                card.classList.remove('sticky-note-shadow');
+                card.classList.add('shadow-2xl');
+            });
+            
+            card.addEventListener('mouseup', () => {
+                card.style.zIndex = '1';
+                // Return to a random-ish tilt defined in class or inline
+                const tilt = (Math.random() * 2 - 1).toFixed(2);
+                card.style.transform = `scale(1) rotate(${tilt}deg)`;
+                card.classList.add('sticky-note-shadow');
+                card.classList.remove('shadow-2xl');
+            });
+        });
+
+        // Search highlight interaction
+        const searchInput = document.querySelector('input[type="text"]');
+        searchInput.addEventListener('focus', () => {
+            searchInput.parentElement.classList.add('ring-1', 'ring-secondary');
+        });
+        searchInput.addEventListener('blur', () => {
+            searchInput.parentElement.classList.remove('ring-1', 'ring-secondary');
+        });
+    </script>
+</body></html>

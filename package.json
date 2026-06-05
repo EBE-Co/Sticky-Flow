@@ -1,0 +1,38 @@
+{
+  "name": "kanban-ai-agent-board",
+  "version": "0.1.0",
+  "private": true,
+  "description": "StickyFlow - Kanban board with MCP server integration for AI agents",
+  "type": "module",
+  "workspaces": [
+    "packages/domain",
+    "packages/stdio-bridge",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc --build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "dev:server": "npm run dev --workspace @kanban/server",
+    "dev:client": "npm run dev --workspace @kanban/client",
+    "db:up": "docker compose up -d mysql",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f mysql"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.13.0",
+    "@types/node": "^22.7.0",
+    "eslint": "^9.13.0",
+    "fast-check": "^3.22.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.10.0",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
