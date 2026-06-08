@@ -14,6 +14,8 @@
 import type { Task } from '@kanban/domain';
 import { KanbanColumn } from './KanbanColumn.js';
 import type { LaneView } from './boardModel.js';
+import type { ReactNode } from 'react';
+import { useI18n } from '../i18n/index.js';
 
 export interface BoardAreaProps {
   /** Display lanes for the active View_Mode (see {@link LaneView}). */
@@ -32,6 +34,12 @@ export interface BoardAreaProps {
    */
   onTaskDrop?: (taskId: string, columnId: string) => void;
   /**
+   * A view-specific banner rendered at the top of the board area (inside the
+   * scrolling region). Used to differentiate the "Backlog" view from "Active
+   * Sprint" (Bug 3); omitted for the default working board.
+   */
+  banner?: ReactNode;
+  /**
    * Whether an active Task_Filter / view matched no visible cards at all, so an
    * overall "no matches" indicator should be shown (Req 20.6, 20.9).
    */
@@ -45,13 +53,17 @@ export function BoardArea({
   onTaskDragStart,
   onTaskDragEnd,
   onTaskDrop,
+  banner,
   noFilterMatches = false,
 }: BoardAreaProps): JSX.Element {
+  const { t } = useI18n();
   return (
     <main
       className="kanban-scroll flex flex-1 flex-col overflow-y-hidden overflow-x-auto bg-[#121212] p-gutter"
       data-testid="board-area"
     >
+      {banner}
+
       {/* Overall "nothing matches the filter" indicator (Req 20.6, 20.9). */}
       {noFilterMatches && (
         <p
@@ -59,7 +71,7 @@ export function BoardArea({
           data-testid="board-empty"
           role="status"
         >
-          Không có công việc nào khớp bộ lọc
+          {t('board.noFilterMatches')}
         </p>
       )}
 

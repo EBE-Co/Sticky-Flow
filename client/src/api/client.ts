@@ -394,6 +394,19 @@ export interface ApiClient {
    */
   addNote(taskId: string, content: string): Promise<Note>;
   /**
+   * Update an existing Note's content and return the updated Note. The detail
+   * panel calls this when an edited note line loses focus (auto-save on blur).
+   * Optional until the backend route (`PATCH /api/tasks/:id/notes/:noteId`) is
+   * wired.
+   */
+  updateNote?(taskId: string, noteId: string, content: string): Promise<Note>;
+  /**
+   * Delete a Note from a Task. The detail panel calls this from a note line's
+   * trash-can control. Optional until the backend route
+   * (`DELETE /api/tasks/:id/notes/:noteId`) is wired.
+   */
+  deleteNote?(taskId: string, noteId: string): Promise<void>;
+  /**
    * List a Task's Change_Log_Entry history, newest-first (Req 22.3). The detail
    * panel's `<ChangeLogList>` calls this to render the audit trail; an empty
    * array renders the "no history" indicator (Req 22.4). The backend route
@@ -568,6 +581,23 @@ export const apiClient: ApiClient = {
       method: 'POST',
       body: JSON.stringify({ content }),
     });
+  },
+
+  async updateNote(taskId: string, noteId: string, content: string): Promise<Note> {
+    return request<Note>(
+      `/api/tasks/${encodeURIComponent(taskId)}/notes/${encodeURIComponent(noteId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ content }),
+      },
+    );
+  },
+
+  async deleteNote(taskId: string, noteId: string): Promise<void> {
+    await request<void>(
+      `/api/tasks/${encodeURIComponent(taskId)}/notes/${encodeURIComponent(noteId)}`,
+      { method: 'DELETE' },
+    );
   },
 
   async getChangeLog(taskId: string): Promise<ChangeLogEntry[]> {

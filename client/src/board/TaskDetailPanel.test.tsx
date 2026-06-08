@@ -1,9 +1,24 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render as baseRender, screen, fireEvent, waitFor } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
 import type { ChangeLogEntry, Note, Tag, Task } from '@kanban/domain';
 import { validationError } from '@kanban/domain';
 import { TaskDetailPanel } from './TaskDetailPanel.js';
 import type { ApiClient, AuthStatus } from '../api/client.js';
+import { I18nProvider } from '../i18n/index.js';
+
+/** Render wrapped in the i18n provider (Vietnamese default). */
+function render(
+  ui: ReactElement,
+  options?: Parameters<typeof baseRender>[1],
+): ReturnType<typeof baseRender> {
+  return baseRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <I18nProvider defaultLocale="vi">{children}</I18nProvider>
+    ),
+    ...options,
+  });
+}
 
 const USER = { id: 'u1', username: 'alice', displayName: 'Alice' };
 
@@ -55,8 +70,6 @@ describe('<TaskDetailPanel>', () => {
     expect(screen.getByTestId('detail-creator')).toHaveTextContent('Cora Creator');
     expect(screen.getByTestId('detail-creator')).toHaveTextContent('Người dùng');
     expect(screen.getByTestId('detail-created')).toHaveTextContent('2024-01-01');
-    // Let the changelog fetch settle to avoid act() warnings.
-    await screen.findByTestId('changelog-empty');
   });
 
   it('renders subtasks with their statuses and notes with author + timestamp (Req 13.1)', async () => {
@@ -79,13 +92,16 @@ describe('<TaskDetailPanel>', () => {
     const client = fakeClient();
     render(<TaskDetailPanel task={task} client={client} onClose={vi.fn()} />);
 
-    const chips = screen.getAllByTestId('subtask-chip');
-    expect(chips).toHaveLength(2);
-    expect(chips[0]).toHaveAttribute('data-status', 'doing');
+    const rows = screen.getAllByTestId('detail-subtask-row');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveAttribute('data-status', 'doing');
+    // Each row exposes a checkbox control reflecting its done state.
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes).toHaveLength(2);
+    expect(screen.getByText('Gather data')).toBeInTheDocument();
 
     expect(screen.getByText('Existing note')).toBeInTheDocument();
     expect(screen.getByText(/Nina Note/)).toBeInTheDocument();
-    await screen.findByTestId('changelog-empty');
   });
 
   it('shows empty indicators for subtasks, notes and history (Req 13.2, 13.3, 22.4)', async () => {
@@ -94,6 +110,9 @@ describe('<TaskDetailPanel>', () => {
 
     expect(screen.getByTestId('detail-subtasks-empty')).toHaveTextContent('Chưa có công việc con');
     expect(screen.getByTestId('detail-notes-empty')).toHaveTextContent('Chưa có ghi chú');
+    // Change history is collapsed by default (Bug 5); expand it to see the
+    // empty-history indicator (Req 22.4).
+    fireEvent.click(screen.getByTestId('detail-changelog-toggle'));
     expect(await screen.findByTestId('changelog-empty')).toHaveTextContent(
       'Chưa có lịch sử thay đổi',
     );
@@ -137,7 +156,6 @@ describe('<TaskDetailPanel>', () => {
       'Vui lòng nhập nội dung ghi chú.',
     );
     expect(addNote).not.toHaveBeenCalled();
-    await screen.findByTestId('changelog-empty');
   });
 
   it('surfaces an API error when adding a note fails', async () => {
@@ -160,7 +178,6 @@ describe('<TaskDetailPanel>', () => {
     const snapshot = structuredClone(task);
     render(<TaskDetailPanel task={task} client={client} onClose={onClose} />);
 
-    await screen.findByTestId('changelog-empty');
     fireEvent.click(screen.getByTestId('detail-close'));
 
     expect(onClose).toHaveBeenCalledOnce();
@@ -175,7 +192,6 @@ describe('<TaskDetailPanel>', () => {
     const client = fakeClient();
     render(<TaskDetailPanel task={makeTask()} client={client} onClose={onClose} />);
 
-    await screen.findByTestId('changelog-empty');
     fireEvent.click(screen.getByTestId('task-detail-backdrop'));
 
     expect(onClose).toHaveBeenCalledOnce();

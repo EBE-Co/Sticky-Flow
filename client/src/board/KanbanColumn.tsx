@@ -12,6 +12,7 @@ import { useState, type DragEvent } from 'react';
 import type { Column, Task } from '@kanban/domain';
 import { TaskCard } from './TaskCard.js';
 import { isDoneColumn } from './boardModel.js';
+import { useI18n } from '../i18n/index.js';
 
 export interface KanbanColumnProps {
   column: Column;
@@ -43,6 +44,7 @@ export function KanbanColumn({
   onTaskDrop,
 }: KanbanColumnProps): JSX.Element {
   const done = isDoneColumn(column);
+  const { t } = useI18n();
   // Highlight the column while a card is dragged over a valid drop zone.
   const [dragOver, setDragOver] = useState(false);
 
@@ -113,7 +115,7 @@ export function KanbanColumn({
             className="rounded-lg border-2 border-dashed border-[#2C2C2C] px-3 py-6 text-center text-body-sm text-on-surface-variant"
             data-testid="column-empty"
           >
-            <p className="mb-3">Chưa có công việc</p>
+            <p className="mb-3">{t('task.noTasks')}</p>
             <button
               type="button"
               onClick={() => onAddTask?.(column)}
@@ -122,7 +124,7 @@ export function KanbanColumn({
               <span className="material-symbols-outlined text-sm" aria-hidden="true">
                 add
               </span>
-              Thêm task
+              {t('task.addTask')}
             </button>
           </div>
         ) : (
@@ -149,7 +151,7 @@ export function KanbanColumn({
             <span className="material-symbols-outlined text-sm" aria-hidden="true">
               add
             </span>
-            Thêm task
+            {t('task.addTask')}
           </button>
         </div>
       )}

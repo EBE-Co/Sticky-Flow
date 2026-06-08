@@ -161,6 +161,73 @@ describe('apiClient', () => {
     );
   });
 
+  it('updateNote PATCHes the edited content to the note endpoint and returns the updated Note', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const updated = {
+      id: 'n1',
+      content: 'edited note',
+      authorId: 'u1',
+      authorName: 'Alice',
+      createdAt: '2024-01-03T10:00:00Z',
+    };
+    fetchMock.mockResolvedValueOnce(jsonResponse(updated));
+
+    const note = await apiClient.updateNote!('t1', 'n1', 'edited note');
+
+    expect(note).toEqual(updated);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toContain('/api/tasks/t1/notes/n1');
+    expect(init).toMatchObject({ method: 'PATCH', credentials: 'include' });
+    expect(init?.body).toBe(JSON.stringify({ content: 'edited note' }));
+  });
+
+  it('updateNote encodes special characters in path segments', async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockResolvedValueOnce(jsonResponse({ id: 'n/1', content: 'x' }));
+
+    await apiClient.updateNote!('t/1', 'n/1', 'x');
+
+    const [url] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toContain('/api/tasks/t%2F1/notes/n%2F1');
+  });
+
+  it('updateNote maps a validation error body to the matching AppError', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      jsonResponse(
+        { error: { code: 'VALIDATION_ERROR', message: 'content required', field: 'content' } },
+        { status: 400, ok: false },
+      ),
+    );
+
+    await expect(apiClient.updateNote!('t1', 'n1', '')).rejects.toSatisfy(
+      (err: unknown) => isAppError(err) && err.code === 'VALIDATION_ERROR' && err.field === 'content',
+    );
+  });
+
+  it('deleteNote sends DELETE to the note endpoint and resolves on 204', async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockResolvedValueOnce(jsonResponse(undefined, { status: 204 }));
+
+    await expect(apiClient.deleteNote!('t1', 'n1')).resolves.toBeUndefined();
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toContain('/api/tasks/t1/notes/n1');
+    expect(init).toMatchObject({ method: 'DELETE', credentials: 'include' });
+  });
+
+  it('deleteNote maps an error body to the matching AppError', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      jsonResponse(
+        { error: { code: 'TASK_NOT_FOUND', message: 'no such note' } },
+        { status: 404, ok: false },
+      ),
+    );
+
+    await expect(apiClient.deleteNote!('t1', 'ghost')).rejects.toSatisfy(
+      (err: unknown) => isAppError(err) && err.code === 'TASK_NOT_FOUND',
+    );
+  });
+
   it('getChangeLog fetches the changelog endpoint with credentials (Req 22.3)', async () => {
     const fetchMock = vi.mocked(fetch);
     const entries = [
