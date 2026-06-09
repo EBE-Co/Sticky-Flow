@@ -50,6 +50,29 @@ Safe to retry without side effects:
 - `move_task_to_column` to the task's current column
 - `add_tag_to_task` with a tag already attached
 
+## Token-Efficient Responses (`verbosity`)
+
+The Task-returning tools (`create_task`, `assign_task`, `move_task_to_column`,
+`complete_task`, `archive_task`, `update_subtask_status`, `add_tag_to_task`,
+`remove_tag_from_task`) accept an optional `verbosity` argument:
+
+- `"full"` (default) — returns the complete task: description, every note body,
+  per-entity timestamps, creator, etc.
+- `"summary"` — returns a compact projection (~50% smaller) that still conveys
+  full operational context: `id`, `title`, `columnId`, `archived`, `category`,
+  `assigneeId`, `progress { done, total }`, `subtasks [{ id, title, status }]`,
+  `tags [{ id, name }]`, and `notes { count, latest { authorName, preview } }`.
+
+Prefer `verbosity: "summary"` for routine status updates and progress reporting:
+you keep every actionable reference (subtask/tag ids) and the task's current
+state while cutting token cost roughly in half. Use the default `"full"` only
+when you genuinely need verbatim note bodies or the long description.
+
+Example:
+```json
+{ "name": "complete_task", "arguments": { "taskId": "…", "verbosity": "summary" } }
+```
+
 ## Rules
 
 - Always authenticate before calling tools (handled by Bearer token in config).

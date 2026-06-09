@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Column } from '@kanban/domain';
+import { useI18n } from '../i18n/index.js';
 
 export interface TaskCreateValues {
   title: string;
@@ -22,6 +23,7 @@ export function TaskCreateDialog({
   onSubmit,
   onCancel,
 }: TaskCreateDialogProps): JSX.Element {
+  const { t } = useI18n();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
@@ -47,16 +49,16 @@ export function TaskCreateDialog({
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 px-4">
       <form
-        aria-label={`Tạo task trong ${column.name}`}
+        aria-label={t('task.createFormLabel', { column: column.name })}
         onSubmit={handleSubmit}
         className="w-full max-w-md rounded-2xl border border-[#2C2C2C] bg-[#1E1E1E] p-5 shadow-xl"
       >
         <div className="mb-4">
-          <h2 className="text-title-md text-on-surface">Thêm task</h2>
-          <p className="text-body-sm text-on-surface-variant">Cột: {column.name}</p>
+          <h2 className="text-title-md text-on-surface">{t('task.addTask')}</h2>
+          <p className="text-body-sm text-on-surface-variant">{t('task.column', { name: column.name })}</p>
         </div>
         <label className="mb-3 block text-body-sm text-on-surface-variant">
-          Tiêu đề
+          {t('task.title')}
           <input
             ref={titleRef}
             value={title}
@@ -68,7 +70,7 @@ export function TaskCreateDialog({
         </label>
 
         <label className="mb-3 block text-body-sm text-on-surface-variant">
-          Mô tả
+          {t('task.description')}
           <textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}
@@ -79,7 +81,7 @@ export function TaskCreateDialog({
         </label>
 
         <label className="mb-4 block text-body-sm text-on-surface-variant">
-          Phân loại
+          {t('task.category')}
           <input
             value={category}
             onChange={(event) => setCategory(event.target.value)}
@@ -101,14 +103,14 @@ export function TaskCreateDialog({
             disabled={busy}
             className="rounded-lg border border-[#2C2C2C] px-4 py-2 text-title-sm text-on-surface-variant hover:bg-surface-variant"
           >
-            Hủy
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
             disabled={busy || title.trim().length === 0}
             className="rounded-lg bg-primary px-4 py-2 text-title-sm text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {busy ? 'Đang tạo…' : 'Tạo task'}
+            {busy ? t('task.creating') : t('task.create')}
           </button>
         </div>
       </form>

@@ -8,12 +8,11 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { isAppError } from '@kanban/domain';
 import { useAuth } from '../auth/AuthContext.js';
-
-/** Generic, field-agnostic error message shown on any login failure. */
-const GENERIC_ERROR = 'Tên đăng nhập hoặc mật khẩu không đúng.';
+import { useI18n } from '../i18n/index.js';
 
 export function LoginScreen(): JSX.Element {
   const { login } = useAuth();
+  const { t } = useI18n();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -32,9 +31,9 @@ export function LoginScreen(): JSX.Element {
       // Show a generic message regardless of the underlying cause (Req 12.3).
       // Only non-auth, unexpected errors get a distinct (still generic) note.
       if (isAppError(cause) && cause.code !== 'AUTH_FAILED') {
-        setError('Không thể đăng nhập lúc này. Vui lòng thử lại.');
+        setError(t('auth.loginFailed'));
       } else {
-        setError(GENERIC_ERROR);
+        setError(t('auth.invalidCredentials'));
       }
     } finally {
       setSubmitting(false);
@@ -49,15 +48,15 @@ export function LoginScreen(): JSX.Element {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-margin-page text-on-surface">
       <section className="w-full max-w-sm rounded-xl bg-surface-container p-card-padding shadow-lg">
-        <h1 className="marker-font mb-2 text-center text-display-lg text-primary">StickyFlow</h1>
+        <h1 className="marker-font mb-2 text-center text-display-lg text-primary">{t('auth.loginTitle')}</h1>
         <p className="mb-6 text-center text-body-sm text-on-surface-variant">
-          Đăng nhập để xem bảng công việc của bạn.
+          {t('auth.loginSubtitle')}
         </p>
 
         <form className="flex flex-col gap-gutter" onSubmit={handleSubmit} noValidate>
           <div className="flex flex-col gap-unit">
             <label htmlFor="username" className="text-label-caps uppercase text-on-surface-variant">
-              Tên đăng nhập
+              {t('auth.username')}
             </label>
             <input
               id="username"
@@ -73,7 +72,7 @@ export function LoginScreen(): JSX.Element {
 
           <div className="flex flex-col gap-unit">
             <label htmlFor="password" className="text-label-caps uppercase text-on-surface-variant">
-              Mật khẩu
+              {t('auth.password')}
             </label>
             <div className="flex items-center rounded-lg border border-outline-variant bg-surface-container-high focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
               <input
@@ -90,7 +89,7 @@ export function LoginScreen(): JSX.Element {
               <button
                 type="button"
                 onClick={togglePasswordVisibility}
-                aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+                aria-label={passwordVisible ? t('auth.hidePassword') : t('auth.showPassword')}
                 aria-pressed={passwordVisible}
                 className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-variant hover:text-on-surface"
               >
@@ -112,7 +111,7 @@ export function LoginScreen(): JSX.Element {
             disabled={submitting}
             className="mt-2 rounded-lg bg-primary px-4 py-2 text-title-sm text-on-primary transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
+            {submitting ? t('auth.loggingIn') : t('auth.login')}
           </button>
         </form>
       </section>

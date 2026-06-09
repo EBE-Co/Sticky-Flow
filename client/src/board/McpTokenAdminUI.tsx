@@ -17,6 +17,7 @@ import type {
   PaginatedResponse,
 } from '../api/client.js';
 import { formatDateTime } from './dateFormat.js';
+import { useI18n } from '../i18n/index.js';
 
 // ---------------------------------------------------------------------------
 // Scope presets (Req 5.6)
@@ -25,13 +26,14 @@ import { formatDateTime } from './dateFormat.js';
 export interface ScopePreset {
   key: string;
   label: string;
+  labelKey: string;
   permissions: string[];
 }
 
 export const SCOPE_PRESETS: ScopePreset[] = [
-  { key: 'read-only', label: 'Read-only', permissions: ['project:read'] },
-  { key: 'task-write', label: 'Task write', permissions: ['project:read', 'task:write'] },
-  { key: 'admin-token-management', label: 'Admin token management', permissions: ['project:read', 'mcp_token:manage'] },
+  { key: 'read-only', label: 'Read-only', labelKey: 'admin.token.preset.readOnly', permissions: ['project:read'] },
+  { key: 'task-write', label: 'Task write', labelKey: 'admin.token.preset.taskWrite', permissions: ['project:read', 'task:write'] },
+  { key: 'admin-token-management', label: 'Admin token management', labelKey: 'admin.token.preset.adminTokenManagement', permissions: ['project:read', 'mcp_token:manage'] },
 ];
 
 // ---------------------------------------------------------------------------
@@ -40,6 +42,7 @@ export const SCOPE_PRESETS: ScopePreset[] = [
 
 /** Shows plaintext token exactly once with copy button (Req 4.2, 11.3, 11.6). */
 function PlaintextDisplay({ plaintext, onDismiss }: { plaintext: string; onDismiss: () => void }): JSX.Element {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const copy = async (): Promise<void> => {
@@ -53,7 +56,7 @@ function PlaintextDisplay({ plaintext, onDismiss }: { plaintext: string; onDismi
   return (
     <div className="rounded-2xl border border-primary bg-primary-container p-4" data-testid="plaintext-display" role="alert" aria-live="assertive">
       <p className="mb-2 text-body-sm font-semibold text-on-primary-container">
-        Token value — copy now. This will not be shown again.
+        {t('admin.tokenPlaintextWarning')}
       </p>
       <div className="flex items-center gap-2">
         <code className="flex-1 break-all rounded-lg bg-surface px-3 py-2 font-mono text-body-sm text-on-surface" data-testid="plaintext-value">
@@ -63,9 +66,9 @@ function PlaintextDisplay({ plaintext, onDismiss }: { plaintext: string; onDismi
           type="button"
           onClick={() => void copy()}
           className="rounded-lg border border-outline px-3 py-2 text-body-sm text-on-surface hover:bg-surface-variant"
-          aria-label="Copy token"
+          aria-label={t('admin.tokenCopy')}
         >
-          {copied ? 'Copied!' : 'Copy'}
+          {copied ? t('admin.tokenCopied') : t('admin.tokenCopy')}
         </button>
       </div>
       <button
@@ -73,7 +76,7 @@ function PlaintextDisplay({ plaintext, onDismiss }: { plaintext: string; onDismi
         onClick={onDismiss}
         className="mt-3 rounded-lg bg-primary px-4 py-2 text-body-sm text-on-primary"
       >
-        I have saved the token
+        {t('admin.tokenSaved')}
       </button>
     </div>
   );
@@ -87,6 +90,7 @@ function ScopePresetSelector({
   selectedPreset: string;
   onSelect: (preset: ScopePreset) => void;
 }): JSX.Element {
+  const { t } = useI18n();
   return (
     <div className="flex flex-wrap gap-2" data-testid="scope-preset-selector">
       {SCOPE_PRESETS.map((preset) => (
@@ -102,7 +106,7 @@ function ScopePresetSelector({
           ].join(' ')}
           aria-pressed={selectedPreset === preset.key}
         >
-          {preset.label}
+          {t(preset.labelKey)}
         </button>
       ))}
     </div>
@@ -121,6 +125,7 @@ interface CreateTokenFormProps {
 }
 
 function CreateTokenForm({ onSubmit, onCancel, busy, error }: CreateTokenFormProps): JSX.Element {
+  const { t } = useI18n();
   const [displayName, setDisplayName] = useState('');
   const [ownerType, setOwnerType] = useState<'user' | 'agent'>('user');
   const [ownerId, setOwnerId] = useState('');
@@ -150,64 +155,64 @@ function CreateTokenForm({ onSubmit, onCancel, busy, error }: CreateTokenFormPro
 
   return (
     <div className="rounded-2xl border border-outline-variant bg-surface p-4" data-testid="create-token-form">
-      <h3 className="mb-4 font-title-md text-title-md text-on-surface">Create MCP Token</h3>
+      <h3 className="mb-4 font-title-md text-title-md text-on-surface">{t('admin.createMcpToken')}</h3>
       <div className="space-y-3">
         <label className="block text-body-sm font-semibold text-on-surface">
-          Display name
+          {t('admin.table.displayName')}
           <input
             className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 outline-none focus:ring-2 focus:ring-primary"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            aria-label="Token display name"
+            aria-label={t('admin.token.displayNameAria')}
           />
         </label>
 
         <label className="block text-body-sm font-semibold text-on-surface">
-          Owner type
+          {t('admin.token.ownerType')}
           <select
             className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 outline-none focus:ring-2 focus:ring-primary"
             value={ownerType}
             onChange={(e) => setOwnerType(e.target.value as 'user' | 'agent')}
-            aria-label="Owner type"
+            aria-label={t('admin.token.ownerTypeAria')}
           >
-            <option value="user">User</option>
-            <option value="agent">Agent</option>
+            <option value="user">{t('admin.token.ownerUser')}</option>
+            <option value="agent">{t('admin.token.ownerAgent')}</option>
           </select>
         </label>
 
         <label className="block text-body-sm font-semibold text-on-surface">
-          Owner ID
+          {t('admin.token.ownerId')}
           <input
             className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 outline-none focus:ring-2 focus:ring-primary"
             value={ownerId}
             onChange={(e) => setOwnerId(e.target.value)}
-            aria-label="Owner ID"
+            aria-label={t('admin.token.ownerIdAria')}
           />
         </label>
 
         <div>
-          <p className="mb-2 text-body-sm font-semibold text-on-surface">Scope preset</p>
+          <p className="mb-2 text-body-sm font-semibold text-on-surface">{t('admin.token.scopePreset')}</p>
           <ScopePresetSelector selectedPreset={selectedPreset} onSelect={handlePresetSelect} />
         </div>
 
         <label className="block text-body-sm font-semibold text-on-surface">
-          Project IDs (comma-separated)
+          {t('admin.token.projectIds')}
           <input
             className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 outline-none focus:ring-2 focus:ring-primary"
             value={projectIds}
             onChange={(e) => setProjectIds(e.target.value)}
-            aria-label="Project IDs"
+            aria-label={t('admin.token.projectIdsAria')}
           />
         </label>
 
         <label className="block text-body-sm font-semibold text-on-surface">
-          Expiration (ISO timestamp, optional)
+          {t('admin.token.expiration')}
           <input
             className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 outline-none focus:ring-2 focus:ring-primary"
             value={expiresAt}
             onChange={(e) => setExpiresAt(e.target.value)}
             placeholder="e.g. 2025-12-31T23:59:59Z"
-            aria-label="Expiration timestamp"
+            aria-label={t('admin.token.expirationAria')}
           />
         </label>
 
@@ -215,7 +220,7 @@ function CreateTokenForm({ onSubmit, onCancel, busy, error }: CreateTokenFormPro
 
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onCancel} className="rounded-lg border border-outline px-4 py-2 text-body-sm">
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -223,7 +228,7 @@ function CreateTokenForm({ onSubmit, onCancel, busy, error }: CreateTokenFormPro
             disabled={busy}
             className="rounded-lg bg-primary px-4 py-2 text-body-sm text-on-primary disabled:opacity-60"
           >
-            {busy ? 'Creating…' : 'Create token'}
+            {busy ? t('common.loading') : t('admin.createToken')}
           </button>
         </div>
       </div>
@@ -244,6 +249,7 @@ interface UpdateTokenFormProps {
 }
 
 function UpdateTokenForm({ token, onSubmit, onCancel, busy, error }: UpdateTokenFormProps): JSX.Element {
+  const { t } = useI18n();
   const [displayName, setDisplayName] = useState(token.displayName);
   const [selectedPreset, setSelectedPreset] = useState('');
   const [permissions, setPermissions] = useState<string[]>(token.scope.permissions);
@@ -275,30 +281,30 @@ function UpdateTokenForm({ token, onSubmit, onCancel, busy, error }: UpdateToken
 
   return (
     <div className="rounded-2xl border border-outline-variant bg-surface p-4" data-testid="update-token-form">
-      <h3 className="mb-4 font-title-md text-title-md text-on-surface">Update Token: {token.id.slice(0, 8)}…</h3>
+      <h3 className="mb-4 font-title-md text-title-md text-on-surface">{t('admin.updateToken', { id: token.id.slice(0, 8) + '…' })}</h3>
       <div className="space-y-3">
         <label className="block text-body-sm font-semibold text-on-surface">
-          Display name
+          {t('admin.table.displayName')}
           <input
             className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 outline-none focus:ring-2 focus:ring-primary"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            aria-label="Token display name"
+            aria-label={t('admin.token.displayNameAria')}
           />
         </label>
 
         <div>
-          <p className="mb-2 text-body-sm font-semibold text-on-surface">Scope preset</p>
+          <p className="mb-2 text-body-sm font-semibold text-on-surface">{t('admin.token.scopePreset')}</p>
           <ScopePresetSelector selectedPreset={selectedPreset} onSelect={handlePresetSelect} />
         </div>
 
         <label className="block text-body-sm font-semibold text-on-surface">
-          Project IDs (comma-separated)
+          {t('admin.token.projectIds')}
           <input
             className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 outline-none focus:ring-2 focus:ring-primary"
             value={projectIds}
             onChange={(e) => setProjectIds(e.target.value)}
-            aria-label="Project IDs"
+            aria-label={t('admin.token.projectIdsAria')}
           />
         </label>
 
@@ -306,7 +312,7 @@ function UpdateTokenForm({ token, onSubmit, onCancel, busy, error }: UpdateToken
 
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onCancel} className="rounded-lg border border-outline px-4 py-2 text-body-sm">
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -314,7 +320,7 @@ function UpdateTokenForm({ token, onSubmit, onCancel, busy, error }: UpdateToken
             disabled={busy}
             className="rounded-lg bg-primary px-4 py-2 text-body-sm text-on-primary disabled:opacity-60"
           >
-            {busy ? 'Saving…' : 'Save changes'}
+            {busy ? t('admin.token.saving') : t('admin.token.saveChanges')}
           </button>
         </div>
       </div>
@@ -337,6 +343,7 @@ function TokenRow({
   onRevoke: (id: string) => void;
   onEdit: (token: AdminMcpToken) => void;
 }): JSX.Element {
+  const { t } = useI18n();
   const isRevoked = token.revokedAt !== null;
 
   return (
@@ -362,16 +369,16 @@ function TokenRow({
       <td className="px-3 py-3 text-body-sm" data-testid="token-revocation-status">
         {isRevoked ? (
           <span className="rounded bg-error-container px-2 py-0.5 text-[11px] font-semibold text-on-error-container">
-            Revoked
+            {t('admin.token.revoked')}
           </span>
         ) : (
           <span className="rounded bg-tertiary-container px-2 py-0.5 text-[11px] font-semibold text-on-tertiary-container">
-            Active
+            {t('admin.token.active')}
           </span>
         )}
       </td>
       <td className="px-3 py-3 text-body-sm" data-testid="token-last-used">
-        {token.lastUsedAt !== null ? formatDateTime(token.lastUsedAt) : 'Never'}
+        {token.lastUsedAt !== null ? formatDateTime(token.lastUsedAt) : t('admin.token.never')}
       </td>
       <td className="px-3 py-3">
         <div className="flex gap-1">
@@ -381,25 +388,25 @@ function TokenRow({
                 type="button"
                 onClick={() => onEdit(token)}
                 className="rounded-lg border border-outline px-2 py-1 text-[11px] text-on-surface hover:bg-surface-variant"
-                aria-label={`Edit token ${token.displayName}`}
+                aria-label={t('admin.token.editAria', { name: token.displayName })}
               >
-                Edit
+                {t('admin.token.edit')}
               </button>
               <button
                 type="button"
                 onClick={() => onRotate(token.id)}
                 className="rounded-lg border border-outline px-2 py-1 text-[11px] text-on-surface hover:bg-surface-variant"
-                aria-label={`Rotate token ${token.displayName}`}
+                aria-label={t('admin.token.rotateAria', { name: token.displayName })}
               >
-                Rotate
+                {t('admin.token.rotate')}
               </button>
               <button
                 type="button"
                 onClick={() => onRevoke(token.id)}
                 className="rounded-lg border border-error px-2 py-1 text-[11px] text-error hover:bg-error-container"
-                aria-label={`Revoke token ${token.displayName}`}
+                aria-label={t('admin.token.revokeAria', { name: token.displayName })}
               >
-                Revoke
+                {t('admin.token.revoke')}
               </button>
             </>
           )}
@@ -418,6 +425,7 @@ export interface McpTokenAdminUIProps {
 }
 
 export function McpTokenAdminUI({ client }: McpTokenAdminUIProps): JSX.Element {
+  const { t } = useI18n();
   const [tokens, setTokens] = useState<AdminMcpToken[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -443,11 +451,11 @@ export function McpTokenAdminUI({ client }: McpTokenAdminUIProps): JSX.Element {
       setTokens(result.items);
       setTotal(result.total);
     } catch {
-      setError('Failed to load MCP tokens.');
+      setError(t('admin.failedLoadTokens'));
     } finally {
       setLoading(false);
     }
-  }, [client, page, pageSize]);
+  }, [client, page, pageSize, t]);
 
   useEffect(() => {
     void loadTokens();
@@ -464,7 +472,7 @@ export function McpTokenAdminUI({ client }: McpTokenAdminUIProps): JSX.Element {
       setShowCreate(false);
       await loadTokens();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to create token.');
+      setFormError(err instanceof Error ? err.message : t('admin.failedCreateToken'));
     } finally {
       setFormBusy(false);
     }
@@ -479,7 +487,7 @@ export function McpTokenAdminUI({ client }: McpTokenAdminUIProps): JSX.Element {
       setPlaintextResponse(response);
       await loadTokens();
     } catch {
-      setError('Failed to rotate token.');
+      setError(t('admin.failedRotateToken'));
     }
   };
 
@@ -491,7 +499,7 @@ export function McpTokenAdminUI({ client }: McpTokenAdminUIProps): JSX.Element {
       await client.adminRevokeMcpToken(tokenId);
       await loadTokens();
     } catch {
-      setError('Failed to revoke token.');
+      setError(t('admin.failedRevokeToken'));
     }
   };
 
@@ -505,7 +513,7 @@ export function McpTokenAdminUI({ client }: McpTokenAdminUIProps): JSX.Element {
       setEditingToken(null);
       await loadTokens();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to update token.');
+      setFormError(err instanceof Error ? err.message : t('admin.failedUpdateToken'));
     } finally {
       setFormBusy(false);
     }
@@ -528,15 +536,17 @@ export function McpTokenAdminUI({ client }: McpTokenAdminUIProps): JSX.Element {
       {/* Action bar */}
       <div className="mb-4 flex items-center justify-between">
         <p className="text-body-sm text-on-surface-variant">
-          {total} token{total !== 1 ? 's' : ''} total
+          {t('admin.tokensTotal', { count: String(total) })}
         </p>
-        <button
-          type="button"
-          onClick={() => { setShowCreate(true); setFormError(null); }}
-          className="rounded-xl bg-primary px-4 py-2 text-body-sm text-on-primary"
-        >
-          Create token
-        </button>
+        {!showCreate && (
+          <button
+            type="button"
+            onClick={() => { setShowCreate(true); setFormError(null); }}
+            className="rounded-xl bg-primary px-4 py-2 text-body-sm text-on-primary"
+          >
+            {t('admin.createToken')}
+          </button>
+        )}
       </div>
 
       {/* Create form */}
@@ -571,24 +581,24 @@ export function McpTokenAdminUI({ client }: McpTokenAdminUIProps): JSX.Element {
 
       {/* Loading */}
       {loading && (
-        <p className="mb-4 text-body-sm text-on-surface-variant" role="status">Loading tokens…</p>
+        <p className="mb-4 text-body-sm text-on-surface-variant" role="status">{t('admin.loadingTokens')}</p>
       )}
 
       {/* Token table */}
       {!loading && tokens.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-outline-variant">
-          <table className="w-full text-left" aria-label="MCP tokens">
+          <table className="w-full text-left" aria-label={t('admin.token.tableLabel')}>
             <thead className="bg-surface-container-high">
               <tr>
-                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">ID</th>
-                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">Display Name</th>
-                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">Owner</th>
-                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">Scope</th>
-                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">Created</th>
-                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">Expires</th>
-                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">Status</th>
-                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">Last Used</th>
-                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">Actions</th>
+                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">{t('admin.table.id')}</th>
+                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">{t('admin.table.displayName')}</th>
+                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">{t('admin.table.owner')}</th>
+                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">{t('admin.table.scope')}</th>
+                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">{t('admin.table.created')}</th>
+                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">{t('admin.table.expires')}</th>
+                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">{t('admin.table.status')}</th>
+                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">{t('admin.table.lastUsed')}</th>
+                <th className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">{t('admin.table.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -598,7 +608,7 @@ export function McpTokenAdminUI({ client }: McpTokenAdminUIProps): JSX.Element {
                   token={token}
                   onRotate={(id) => void handleRotate(id)}
                   onRevoke={(id) => void handleRevoke(id)}
-                  onEdit={(t) => { setEditingToken(t); setFormError(null); }}
+                  onEdit={(tok) => { setEditingToken(tok); setFormError(null); }}
                 />
               ))}
             </tbody>
@@ -608,7 +618,7 @@ export function McpTokenAdminUI({ client }: McpTokenAdminUIProps): JSX.Element {
 
       {/* Empty state */}
       {!loading && tokens.length === 0 && error === null && (
-        <p className="text-body-md text-on-surface-variant">No MCP tokens found.</p>
+        <p className="text-body-md text-on-surface-variant">{t('admin.noTokensFound')}</p>
       )}
 
       {/* Pagination */}
@@ -619,19 +629,19 @@ export function McpTokenAdminUI({ client }: McpTokenAdminUIProps): JSX.Element {
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
             className="rounded-lg border border-outline px-3 py-1 text-body-sm disabled:opacity-50"
-            aria-label="Previous page"
+            aria-label={t('admin.pagination.previous')}
           >
             ←
           </button>
           <span className="text-body-sm text-on-surface-variant">
-            Page {page} of {totalPages}
+            {t('admin.pagination.page', { current: String(page), total: String(totalPages) })}
           </span>
           <button
             type="button"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
             className="rounded-lg border border-outline px-3 py-1 text-body-sm disabled:opacity-50"
-            aria-label="Next page"
+            aria-label={t('admin.pagination.nextPage')}
           >
             →
           </button>

@@ -206,6 +206,22 @@ export function arrangeLanes(columns: Column[], tasks: Task[], mode: ViewMode): 
 }
 
 /**
+ * Tasks that belong in the "Backlog" view: not-yet-started / unscheduled work
+ * (Bug 3 — Active Sprint vs Backlog). A Task is in the backlog when the Column
+ * matching its `status` rolls up to the "To Do" base group; tasks already in a
+ * "Doing"/"Done" Column are part of the working board (Active Sprint) and are
+ * excluded. Derived purely from the existing Column/Task data — no data-model
+ * change. Tasks whose `status` matches no known Column are dropped (consistent
+ * with {@link arrangeBoard}/{@link arrangeLanes}). Pure: inputs are not mutated.
+ */
+export function backlogTasks(columns: Column[], tasks: Task[]): Task[] {
+  const todoColumnIds = new Set(
+    columns.filter((column) => column.baseGroup === 'To Do').map((column) => column.id),
+  );
+  return tasks.filter((task) => todoColumnIds.has(task.status));
+}
+
+/**
  * Distinct Creators present in `tasks`, for the Creator filter dropdown
  * (Req 20.1). De-duplicated by Creator id and sorted by display name (then id)
  * for a stable option order. Pure: the input is not mutated.

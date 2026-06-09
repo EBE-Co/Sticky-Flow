@@ -10,6 +10,7 @@ import {
   userNotFound,
   tagNotFound,
   subtaskNotFound,
+  projectNotFound,
   duplicateName,
   toolNotFound,
   authFailed,
@@ -28,6 +29,7 @@ describe('@kanban/domain error system', () => {
         'CONFIG_ERROR',
         'DUPLICATE_NAME',
         'PERSISTENCE_ERROR',
+        'PROJECT_NOT_FOUND',
         'SUBTASK_NOT_FOUND',
         'TAG_NOT_FOUND',
         'TASK_NOT_FOUND',
@@ -86,6 +88,7 @@ describe('@kanban/domain error system', () => {
     expect(userNotFound('u1').code).toBe('USER_NOT_FOUND');
     expect(tagNotFound('g1').code).toBe('TAG_NOT_FOUND');
     expect(subtaskNotFound('s1').code).toBe('SUBTASK_NOT_FOUND');
+    expect(projectNotFound().code).toBe('PROJECT_NOT_FOUND');
     expect(duplicateName('dup', 'name').code).toBe('DUPLICATE_NAME');
     expect(toolNotFound('frobnicate').code).toBe('TOOL_NOT_FOUND');
     expect(authFailed().code).toBe('AUTH_FAILED');

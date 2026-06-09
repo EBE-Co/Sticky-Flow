@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/index.js';
 import type { SyncStatus } from './useSyncChannel.js';
 
 export interface SyncIndicatorProps {
@@ -5,6 +6,7 @@ export interface SyncIndicatorProps {
 }
 
 export function SyncIndicator({ status }: SyncIndicatorProps): JSX.Element {
+  const { t } = useI18n();
   const connected = status === 'connected';
   return (
     <span
@@ -15,14 +17,16 @@ export function SyncIndicator({ status }: SyncIndicatorProps): JSX.Element {
           : 'bg-error-container text-on-error-container',
       ].join(' ')}
       data-testid="sync-indicator"
-      title="Trạng thái đồng bộ"
+      title={t('sync.statusTitle')}
       role="status"
-      aria-label={connected ? 'Đồng bộ ổn định' : 'Mất kết nối đồng bộ'}
+      aria-label={connected ? t('sync.syncedAria') : t('sync.disconnectedAria')}
     >
       <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
         {connected ? 'sync' : 'sync_problem'}
       </span>
-      <span className="hidden lg:inline">{connected ? 'Đã đồng bộ' : 'Mất kết nối'}</span>
+      <span className="hidden lg:inline">
+        {connected ? t('sync.synced') : t('sync.disconnected')}
+      </span>
     </span>
   );
 }

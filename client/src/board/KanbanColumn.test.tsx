@@ -1,7 +1,22 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render as baseRender, screen, fireEvent, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
 import type { Column, Task } from '@kanban/domain';
 import { KanbanColumn } from './KanbanColumn.js';
+import { I18nProvider } from '../i18n/index.js';
+
+/** Render wrapped in the i18n provider (Vietnamese default). */
+function render(
+  ui: ReactElement,
+  options?: Parameters<typeof baseRender>[1],
+): ReturnType<typeof baseRender> {
+  return baseRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <I18nProvider defaultLocale="vi">{children}</I18nProvider>
+    ),
+    ...options,
+  });
+}
 
 const COLUMN: Column = { id: 'todo', name: 'To Do', position: 0, baseGroup: 'To Do' };
 

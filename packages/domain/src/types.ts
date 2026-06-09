@@ -90,6 +90,15 @@ export interface Actor {
 export interface OperationContext {
   actor: Actor;
   origin: Origin;
+  /**
+   * The set of project ids the operation is scoped to. For `origin='MCP'` this
+   * is resolved from the authenticating token's scope (`scope.projectIds`) and
+   * is used to gate project-scoped writes such as `create_task`: an empty or
+   * absent scope means no project resolves and the write must be rejected with
+   * a project-not-found error (Bug 1). UI/API origins leave this unset and are
+   * unaffected.
+   */
+  projectScope?: readonly string[];
 }
 
 /** Một cột trên bảng Kanban. */

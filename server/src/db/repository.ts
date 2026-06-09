@@ -1192,6 +1192,19 @@ export async function insertManagedUser(conn: DbConnection, user: ManagedUser): 
   });
 }
 
+/** Returns one AI agent by id, or `undefined`. Used to resolve MCP attribution. */
+export async function selectAiAgentById(
+  conn: DbConnection,
+  id: string,
+): Promise<AiAgentIdentity | undefined> {
+  const row = await selectOne<AiAgentRow>(
+    conn,
+    'SELECT * FROM `ai_agent` WHERE `id` = :id',
+    { id },
+  );
+  return row === undefined ? undefined : rowToAiAgent(row);
+}
+
 export async function insertAiAgent(conn: DbConnection, agent: AiAgentIdentity): Promise<void> {
   await runWrite(conn, `INSERT INTO \`ai_agent\` (\`id\`, \`display_name\`, \`description\`, \`status\`, \`created_at\`, \`updated_at\`) VALUES (:id, :displayName, :description, :status, :createdAt, :updatedAt)`, {
     id: agent.id,

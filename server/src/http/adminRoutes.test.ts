@@ -197,14 +197,14 @@ describe('Admin REST Endpoints (task 8.1)', () => {
       });
       expect(res.statusCode).toBe(200);
       const body = res.json();
-      expect(body.users).toHaveLength(1);
-      expect(body.users[0].username).toBe('jdoe');
+      expect(body.items).toHaveLength(1);
+      expect(body.items[0].username).toBe('jdoe');
       expect(body.total).toBe(1);
       expect(body.page).toBe(1);
       expect(body.pageSize).toBe(20);
       // Ensure no password fields (Req 6.2, 6.3)
-      expect(body.users[0]).not.toHaveProperty('passwordHash');
-      expect(body.users[0]).not.toHaveProperty('password');
+      expect(body.items[0]).not.toHaveProperty('passwordHash');
+      expect(body.items[0]).not.toHaveProperty('password');
     });
 
     it('supports page and pageSize query parameters', async () => {
@@ -491,9 +491,9 @@ describe('Admin REST Endpoints (task 8.1)', () => {
       });
       expect(res.statusCode).toBe(200);
       const body = res.json();
-      expect(body.events).toHaveLength(1);
+      expect(body.items).toHaveLength(1);
       expect(body.total).toBe(1);
-      expect(body.events[0].action).toBe('user.create');
+      expect(body.items[0].action).toBe('user.create');
       expect(auditService.queryEvents).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'user.create', limit: 50 }),
       );

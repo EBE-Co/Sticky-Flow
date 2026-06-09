@@ -117,6 +117,18 @@ export function createPoolTokenRepository(pool: ConnectionPool): TokenRepository
       });
     },
 
+    async getOwnerDisplayName(ownerType: 'user' | 'agent', ownerId: string): Promise<string | undefined> {
+      return withConnection(pool, async (conn) => {
+        const table = ownerType === 'user' ? '`user`' : '`ai_agent`';
+        const row = await selectOne<{ display_name: string | null }>(
+          conn,
+          `SELECT \`display_name\` FROM ${table} WHERE \`id\` = :id`,
+          { id: ownerId },
+        );
+        return row?.display_name ?? undefined;
+      });
+    },
+
     async getExistingProjectIds(projectIds: string[]): Promise<Set<string>> {
       if (projectIds.length === 0) return new Set();
       return withConnection(pool, async (conn) => {

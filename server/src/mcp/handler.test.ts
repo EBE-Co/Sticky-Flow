@@ -24,6 +24,9 @@ import {
 const MCP_CTX: OperationContext = {
   actor: { id: 'agent', displayName: 'AI Agent', type: 'agent' },
   origin: 'MCP',
+  // Token-scoped project(s) so the create_task project gate (Bug 1) resolves a
+  // project; non-create tools forward this context unchanged.
+  projectScope: ['project-1'],
 };
 
 /** Minimal fully-formed Task used as a store return value. */
@@ -440,5 +443,96 @@ describe('createMcpToolDispatcher — execution (Req 7.4, 7.6)', () => {
     expect(auth.authenticateAgent).toHaveBeenCalledWith('secret');
     expect(store.completeTask).toHaveBeenCalledWith('task-1', MCP_CTX);
     expect(result).toMatchObject({ kind: 'entity', entityId: 'task-1' });
+  });
+});
+
+describe('createMcpToolDispatcher — verbosity: summary projection', () => {
+  /** A richer task so the projection has something to compact. */
+  function makeRichTask(): Task {
+    return makeTask({
+      id: 'task-7',
+      title: 'Rich task',
+      description: 'A long description the summary should drop',
+      category: 'feature',
+      assignee: { id: 'user-9', displayName: 'Dev', type: 'user' },
+      status: 'col-doing',
+      subtasks: [
+        { id: 'sub-a', title: 'Design', status: 'done' },
+        { id: 'sub-b', title: 'Build', status: 'doing' },
+      ],
+      notes: [
+        { id: 'n1', content: 'first', authorId: 'agent', authorName: 'AI Agent', createdAt: '2024-01-01T00:00:00Z' },
+        { id: 'n2', content: 'x'.repeat(120), authorId: 'agent', authorName: 'AI Agent', createdAt: '2024-01-02T00:00:00Z' },
+      ],
+      tags: [{ id: 'tag-1', name: 'bug' }],
+    });
+  }
+
+  it('defaults to the full task when verbosity is omitted', async () => {
+    const task = makeRichTask();
+    const store = makeFakeStore();
+    store.completeTask = vi.fn(async () => task) as never;
+    const dispatcher = createMcpToolDispatcher({ store, authService: makeFakeAuth() });
+
+    const result = await dispatcher.dispatch('complete_task', { taskId: 'task-7' }, MCP_CTX);
+    expect(result).toMatchObject({ kind: 'entity', entityId: 'task-7' });
+    // Full mode returns the verbatim task (incl. description + full notes).
+    expect((result as { entityState: Task }).entityState).toEqual(task);
+  });
+
+  it('returns a compact but context-complete projection for verbosity=summary', async () => {
+    const task = makeRichTask();
+    const store = makeFakeStore();
+    store.completeTask = vi.fn(async () => task) as never;
+    const dispatcher = createMcpToolDispatcher({ store, authService: makeFakeAuth() });
+
+    const result = await dispatcher.dispatch(
+      'complete_task',
+      { taskId: 'task-7', verbosity: 'summary' },
+      MCP_CTX,
+    );
+    const state = (result as { entityState: Record<string, unknown> }).entityState;
+
+    // Identity + location + state preserved.
+    expect(state.id).toBe('task-7');
+    expect(state.title).toBe('Rich task');
+    expect(state.columnId).toBe('col-doing');
+    expect(state.archived).toBe(false);
+    expect(state.assigneeId).toBe('user-9');
+    expect(state.progress).toEqual({ done: 1, total: 2 });
+
+    // Actionable child references retained (ids + titles + statuses, names).
+    expect(state.subtasks).toEqual([
+      { id: 'sub-a', title: 'Design', status: 'done' },
+      { id: 'sub-b', title: 'Build', status: 'doing' },
+    ]);
+    expect(state.tags).toEqual([{ id: 'tag-1', name: 'bug' }]);
+
+    // Notes reduced to a count + truncated latest preview.
+    expect((state.notes as { count: number }).count).toBe(2);
+    const latest = (state.notes as { latest: { authorName: string; preview: string } }).latest;
+    expect(latest.authorName).toBe('AI Agent');
+    expect(latest.preview.endsWith('…')).toBe(true);
+    expect(latest.preview.length).toBeLessThanOrEqual(81);
+
+    // Verbose/derivable fields dropped to save tokens.
+    expect(state.description).toBeUndefined();
+    expect(state.createdAt).toBeUndefined();
+    expect(state.creator).toBeUndefined();
+  });
+
+  it('passes verbosity through validation without forwarding it to the store', async () => {
+    const task = makeRichTask();
+    const store = makeFakeStore();
+    store.moveTask = vi.fn(async () => task) as never;
+    const dispatcher = createMcpToolDispatcher({ store, authService: makeFakeAuth() });
+
+    await dispatcher.dispatch(
+      'move_task_to_column',
+      { taskId: 'task-7', columnId: 'col-doing', verbosity: 'summary' },
+      MCP_CTX,
+    );
+    // The store receives only its declared args — verbosity is response-only.
+    expect(store.moveTask).toHaveBeenCalledWith('task-7', 'col-doing', MCP_CTX);
   });
 });

@@ -40,9 +40,14 @@ function byCreatedAtDesc(a: ChangeLogEntry, b: ChangeLogEntry): number {
   return 0;
 }
 
-/** Vietnamese label for the operation's Origin (Req 21). */
-function originLabel(origin: ChangeLogEntry['origin']): string {
-  return origin === 'MCP' ? 'AI Agent (MCP)' : 'Giao diện (UI)';
+/**
+ * Vietnamese label for the operation's Origin (Req 21). MCP-originated entries
+ * are attributed to the linked account's agent/user name (carried in
+ * `actorName`), so no redundant origin label is appended for them (Bug 4); the
+ * UI-origin label is preserved unchanged (req 3.6).
+ */
+function originLabel(origin: ChangeLogEntry['origin']): string | null {
+  return origin === 'MCP' ? null : 'Giao diện (UI)';
 }
 
 export function ChangeLogList({ taskId, client }: ChangeLogListProps): JSX.Element {
@@ -115,7 +120,8 @@ export function ChangeLogList({ taskId, client }: ChangeLogListProps): JSX.Eleme
             </time>
           </div>
           <div className="mt-0.5 text-on-surface-variant">
-            {entry.actorName} · {originLabel(entry.origin)}
+            {entry.actorName}
+            {originLabel(entry.origin) !== null ? ` · ${originLabel(entry.origin)}` : ''}
           </div>
         </li>
       ))}

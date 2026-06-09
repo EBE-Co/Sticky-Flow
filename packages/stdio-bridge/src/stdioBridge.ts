@@ -69,6 +69,8 @@ export class LocalStdioBridge {
   private sessionId: string | undefined;
   private running = false;
   private buffer = '';
+  private keepAliveInterval: ReturnType<typeof setInterval> | undefined;
+  private messageQueue: Promise<void> = Promise.resolve();
 
   constructor(options: StdioBridgeOptions) {
     this.config = options.config;
@@ -87,16 +89,25 @@ export class LocalStdioBridge {
 
     this.input.setEncoding?.('utf-8' as BufferEncoding);
     this.input.on('data', (chunk: Buffer | string) => this.onData(chunk.toString()));
-    this.input.on('end', () => this.stop());
+    this.input.on('end', () => {
+      // Keep the process alive — Kiro may close stdin briefly between messages.
+      // The process should only exit on SIGINT/SIGTERM.
+    });
     this.input.on('error', (err: Error) => {
       this.writeError(`Input stream error: ${err.message}`);
-      this.stop();
     });
+
+    // Keep the event loop alive indefinitely so the process doesn't exit.
+    this.keepAliveInterval = setInterval(() => {}, 60_000);
   }
 
   /** Stops the bridge gracefully. */
   stop(): void {
     this.running = false;
+    if (this.keepAliveInterval) {
+      clearInterval(this.keepAliveInterval);
+      this.keepAliveInterval = undefined;
+    }
   }
 
   /** Whether the bridge is currently running. */
@@ -115,11 +126,15 @@ export class LocalStdioBridge {
       ? (message[0] as Record<string, unknown>)?.id ?? null
       : extractRequestId(message);
 
+    // JSON-RPC notifications have no id — forward but don't expect a meaningful response
+    const isNotification = requestId === null || requestId === undefined;
+
     let result: ForwardResult;
     try {
       result = await forwardJsonRpcRequest(message, this.config, this.sessionId);
     } catch (error: unknown) {
       // Req 3.4: Return connection error to IDE without retrying
+      if (isNotification) return; // Don't send error responses for notifications
       const errorMessage = error instanceof BridgeConnectionError
         ? error.message
         : `Bridge error: ${error instanceof Error ? error.message : 'Unknown error'}`;
@@ -132,7 +147,11 @@ export class LocalStdioBridge {
     // Track session ID for subsequent requests
     if (result.sessionId) {
       this.sessionId = result.sessionId;
+      this.writeError(`Session established: ${this.sessionId}`);
     }
+
+    // Don't write response for notifications (no id = no response expected by client)
+    if (isNotification) return;
 
     // Req 3.3: Return equivalent stdio response to IDE_Client
     this.writeResponse(result.body);
@@ -172,8 +191,8 @@ export class LocalStdioBridge {
       return;
     }
 
-    // Process async but don't block subsequent reads
-    void this.processMessage(parsed);
+    // Serialize message processing to maintain session ordering
+    this.messageQueue = this.messageQueue.then(() => this.processMessage(parsed));
   }
 
   private writeResponse(response: unknown): void {

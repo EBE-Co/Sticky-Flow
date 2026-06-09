@@ -5,15 +5,17 @@ import type { Column, Task, TaskFilter, ViewMode } from '@kanban/domain';
 import { applyTaskFilter } from '@kanban/domain';
 import { apiClient, type ApiClient, type Board, type Project, type ProjectMember } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.js';
+import { useI18n } from '../i18n/index.js';
 import { SideNav, type SideNavView } from './SideNav.js';
 import { AccountSettingsPanel } from './AccountSettingsPanel.js';
+import { LanguageSettingsPanel } from './LanguageSettingsPanel.js';
 import { McpTokenAdminUI } from './McpTokenAdminUI.js';
 import { AccountManagementUI } from './AccountManagementUI.js';
 import { AuditLogUI } from './AuditLogUI.js';
 import { TaskCreateDialog, type TaskCreateValues } from './TaskCreateDialog.js';
 import { TopNav } from './TopNav.js';
 import { BoardArea } from './BoardArea.js';
-import { arrangeLanes, distinctCreators } from './boardModel.js';
+import { arrangeLanes, backlogTasks, distinctCreators } from './boardModel.js';
 import { useBoardData } from './useBoardData.js';
 import { useBoardMoves } from './useBoardMoves.js';
 import { useSyncChannel, type SocketFactory } from './useSyncChannel.js';
@@ -52,6 +54,7 @@ function ProjectsView({
   projects: Project[];
   onProjectsChanged: (projects: Project[]) => void;
 }): JSX.Element {
+  const { t } = useI18n();
   const visibleProjects = projects.filter((project) => project.archived !== true);
   const [draftName, setDraftName] = useState('');
   const [draftDescription, setDraftDescription] = useState('');
@@ -91,13 +94,13 @@ function ProjectsView({
       onProjectsChanged([...projects.filter((project) => project.id !== created.id), created]);
       await refreshProjects();
     } catch {
-      setError('Không thể tạo project.');
+      setError(t('error.projectCreate'));
     }
   };
 
   const renameProject = async (project: Project): Promise<void> => {
     if (client.updateProject === undefined) return;
-    const nextName = window.prompt('Project name', project.name);
+    const nextName = window.prompt(t('project.projectName'), project.name);
     if (nextName === null || nextName.trim() === '') return;
     setError(null);
     try {
@@ -105,13 +108,13 @@ function ProjectsView({
       onProjectsChanged(projects.map((item) => item.id === updated.id ? updated : item));
       await refreshProjects();
     } catch {
-      setError('Không thể cập nhật project.');
+      setError(t('error.projectUpdate'));
     }
   };
 
   const deleteProject = async (project: Project): Promise<void> => {
     if (client.deleteProject === undefined) return;
-    const confirmed = window.confirm(`Delete project ${project.name}? This destructive action cannot be undone.`);
+    const confirmed = window.confirm(t('project.deleteConfirm', { name: project.name }));
     if (!confirmed) return;
     setError(null);
     try {
@@ -119,7 +122,7 @@ function ProjectsView({
       onProjectsChanged(projects.filter((item) => item.id !== project.id));
       await refreshProjects();
     } catch {
-      setError('Không thể xóa project.');
+      setError(t('error.projectDelete'));
     }
   };
 
@@ -134,7 +137,7 @@ function ProjectsView({
       await refreshMembers(project.id);
       await refreshProjects();
     } catch {
-      setError('Không thể thêm thành viên.');
+      setError(t('error.memberAdd'));
     }
   };
 
@@ -150,18 +153,18 @@ function ProjectsView({
       await refreshMembers(project.id);
       await refreshProjects();
     } catch {
-      setError('Không thể xóa thành viên.');
+      setError(t('error.memberRemove'));
     }
   };
 
   return (
-    <ManagementPanel title="All Projects">
+    <ManagementPanel title={t('project.allProjects')}>
       <div className="mb-6 rounded-2xl border border-outline-variant bg-surface p-4" data-testid="project-create-form">
-        <h2 className="mb-3 font-title-md text-title-md">Create project</h2>
+        <h2 className="mb-3 font-title-md text-title-md">{t('project.createProject')}</h2>
         <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
-          <input aria-label="Project name" value={draftName} onChange={(event) => setDraftName(event.target.value)} className="rounded-xl bg-surface-container-high px-3 py-2" />
-          <input aria-label="Project description" value={draftDescription} onChange={(event) => setDraftDescription(event.target.value)} className="rounded-xl bg-surface-container-high px-3 py-2" />
-          <button type="button" onClick={() => void createProject()} className="rounded-xl bg-primary px-4 py-2 text-on-primary">Create project</button>
+          <input aria-label={t('project.projectName')} value={draftName} onChange={(event) => setDraftName(event.target.value)} className="rounded-xl bg-surface-container-high px-3 py-2" />
+          <input aria-label={t('project.projectDescription')} value={draftDescription} onChange={(event) => setDraftDescription(event.target.value)} className="rounded-xl bg-surface-container-high px-3 py-2" />
+          <button type="button" onClick={() => void createProject()} className="rounded-xl bg-primary px-4 py-2 text-on-primary">{t('project.createProject')}</button>
         </div>
       </div>
       {error !== null && <p role="alert" className="mb-4 text-body-sm text-error">{error}</p>}
@@ -174,21 +177,21 @@ function ProjectsView({
                 {project.description !== undefined && <p className="text-body-sm text-on-surface-variant">{project.description}</p>}
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={() => void renameProject(project)} className="rounded-lg border border-outline px-3 py-1 text-body-sm">Update</button>
-                <button type="button" onClick={() => void deleteProject(project)} className="rounded-lg bg-error px-3 py-1 text-body-sm text-on-error">Delete</button>
+                <button type="button" onClick={() => void renameProject(project)} className="rounded-lg border border-outline px-3 py-1 text-body-sm">{t('common.update')}</button>
+                <button type="button" onClick={() => void deleteProject(project)} className="rounded-lg bg-error px-3 py-1 text-body-sm text-on-error">{t('common.delete')}</button>
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2" data-testid="membership-controls">
-              <input aria-label={`Member user id for ${project.name}`} value={memberInputs[project.id] ?? ''} onChange={(event) => setMemberInputs((current) => ({ ...current, [project.id]: event.target.value }))} className="rounded-xl bg-surface-container-high px-3 py-2" />
-              <button type="button" onClick={() => void addMember(project)} className="rounded-xl border border-outline px-3 py-2">Add member</button>
+              <input aria-label={t('project.memberUserId', { name: project.name })} value={memberInputs[project.id] ?? ''} onChange={(event) => setMemberInputs((current) => ({ ...current, [project.id]: event.target.value }))} className="rounded-xl bg-surface-container-high px-3 py-2" />
+              <button type="button" onClick={() => void addMember(project)} className="rounded-xl border border-outline px-3 py-2">{t('project.addMember')}</button>
             </div>
-            <ul className="mt-3 space-y-2" aria-label={`Members for ${project.name}`} data-testid="project-member-list">
+            <ul className="mt-3 space-y-2" aria-label={t('project.membersFor', { name: project.name })} data-testid="project-member-list">
               {(membersByProject[project.id] ?? []).map((member) => {
                 const label = member.displayName ?? member.username ?? member.userId;
                 return (
                   <li key={member.userId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-container-high px-3 py-2">
                     <span className="text-body-sm text-on-surface">{label}{member.role !== undefined && <span className="text-on-surface-variant"> · {member.role}</span>}</span>
-                    <button type="button" onClick={() => void removeMember(project, member)} className="rounded-lg border border-outline px-3 py-1 text-body-sm">Remove member</button>
+                    <button type="button" onClick={() => void removeMember(project, member)} className="rounded-lg border border-outline px-3 py-1 text-body-sm">{t('project.removeMember')}</button>
                   </li>
                 );
               })}
@@ -196,23 +199,24 @@ function ProjectsView({
           </li>
         ))}
       </ul>
-      {visibleProjects.length === 0 && <p className="text-body-md text-on-surface-variant">No projects visible.</p>}
+      {visibleProjects.length === 0 && <p className="text-body-md text-on-surface-variant">{t('project.noProjects')}</p>}
     </ManagementPanel>
   );
 }
 
 function TaskListView({ title, tasks }: { title: string; tasks: Task[] }): JSX.Element {
+  const { t } = useI18n();
   return (
     <ManagementPanel title={title}>
       <ul className="space-y-3" data-testid="task-management-list">
         {tasks.map((task) => (
           <li key={task.id} className="rounded-2xl border border-outline-variant bg-surface p-4">
             <p className="font-title-sm text-title-sm">{task.title}</p>
-            <p className="text-body-sm text-on-surface-variant">Status: {task.status}</p>
+            <p className="text-body-sm text-on-surface-variant">{t('task.status', { status: task.status })}</p>
           </li>
         ))}
       </ul>
-      {tasks.length === 0 && <p className="text-body-md text-on-surface-variant">No matching records.</p>}
+      {tasks.length === 0 && <p className="text-body-md text-on-surface-variant">{t('task.noMatchingRecords')}</p>}
     </ManagementPanel>
   );
 }
@@ -228,6 +232,7 @@ function CreateBoardDialog({
   onClose: () => void;
   onCreated: (board: Board) => void;
 }): JSX.Element {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [projectId, setProjectId] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
@@ -241,7 +246,7 @@ function CreateBoardDialog({
       const created = await client.createBoard({ name: name.trim(), projectId: projectId === '' ? null : projectId });
       onCreated(created);
     } catch {
-      setError('Không thể tạo bảng. Vui lòng thử lại.');
+      setError(t('board.createBoardError'));
       setSubmitting(false);
     }
   };
@@ -249,25 +254,25 @@ function CreateBoardDialog({
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 px-margin-page">
       <section role="dialog" aria-modal="true" aria-labelledby="create-board-title" className="w-full max-w-md rounded-3xl bg-surface-container p-6 text-on-surface shadow-xl">
-        <h2 id="create-board-title" className="mb-4 font-title-lg text-title-lg">Tạo bảng</h2>
+        <h2 id="create-board-title" className="mb-4 font-title-lg text-title-lg">{t('board.createBoardTitle')}</h2>
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1 text-label-caps uppercase text-on-surface-variant">
-            Board name
-            <input aria-label="Board name" value={name} onChange={(event) => setName(event.target.value)} className="rounded-lg border border-outline bg-surface px-3 py-2 text-body-md normal-case text-on-surface" />
+            {t('board.boardName')}
+            <input aria-label={t('board.boardName')} value={name} onChange={(event) => setName(event.target.value)} className="rounded-lg border border-outline bg-surface px-3 py-2 text-body-md normal-case text-on-surface" />
           </label>
           {projects.length > 0 && (
             <label className="flex flex-col gap-1 text-label-caps uppercase text-on-surface-variant">
-              Project
+              {t('board.project')}
               <select aria-label="Board project" value={projectId} onChange={(event) => setProjectId(event.target.value)} className="rounded-lg border border-outline bg-surface px-3 py-2 text-body-md normal-case text-on-surface">
-                <option value="">Personal workspace</option>
+                <option value="">{t('board.personalWorkspace')}</option>
                 {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
               </select>
             </label>
           )}
           {error !== null && <p role="alert" className="text-body-sm text-error">{error}</p>}
           <div className="mt-3 flex justify-end gap-2">
-            <button type="button" onClick={onClose} className="rounded-lg border border-outline px-4 py-2">Cancel</button>
-            <button type="button" onClick={() => void submit()} disabled={submitting || name.trim() === ''} className="rounded-lg bg-primary px-4 py-2 text-on-primary disabled:opacity-60">{submitting ? 'Creating…' : 'Create board'}</button>
+            <button type="button" onClick={onClose} className="rounded-lg border border-outline px-4 py-2">{t('common.cancel')}</button>
+            <button type="button" onClick={() => void submit()} disabled={submitting || name.trim() === ''} className="rounded-lg bg-primary px-4 py-2 text-on-primary disabled:opacity-60">{submitting ? t('board.creating') : t('board.createBoardSubmit')}</button>
           </div>
         </div>
       </section>
@@ -282,6 +287,7 @@ export function BoardLayout({
   socketFactory,
 }: BoardLayoutProps): JSX.Element {
   const { user, logout } = useAuth();
+  const { t } = useI18n();
   const { status, columns, tasks, hasData, error, reload, setTasks, setColumns } = useBoardData(client);
   const sync = useSyncChannel({ setTasks, setColumns, reload, enabled: hasData, socketFactory });
 
@@ -299,8 +305,15 @@ export function BoardLayout({
   const { moveTask, moveError, clearMoveError } = useBoardMoves({ client, tasks, setTasks });
   const creators = useMemo(() => distinctCreators(tasks), [tasks]);
   const visibleTasks = useMemo(() => applyTaskFilter(tasks, filter), [tasks, filter]);
-  const lanes = useMemo(() => arrangeLanes(columns, visibleTasks, viewMode), [columns, visibleTasks, viewMode]);
-  const noFilterMatches = hasData && visibleTasks.length === 0;
+  const isBacklogView = selectedView === 'backlog';
+  // Backlog shows only not-yet-started/unscheduled work; Active Sprint (and any
+  // selected board) shows the full working board (Bug 3 — distinct views).
+  const displayTasks = useMemo(
+    () => (isBacklogView ? backlogTasks(columns, visibleTasks) : visibleTasks),
+    [isBacklogView, columns, visibleTasks],
+  );
+  const lanes = useMemo(() => arrangeLanes(columns, displayTasks, viewMode), [columns, displayTasks, viewMode]);
+  const noFilterMatches = hasData && displayTasks.length === 0;
   const [archivedFromApi, setArchivedFromApi] = useState<Task[] | null>(null);
   const [completedFromApi, setCompletedFromApi] = useState<Task[] | null>(null);
   const archivedTasks = useMemo(() => archivedFromApi ?? tasks.filter((task) => task.archived === true), [archivedFromApi, tasks]);
@@ -338,7 +351,7 @@ export function BoardLayout({
 
   const submitTaskCreate = async (values: TaskCreateValues): Promise<void> => {
     if (taskDialogColumn === null || client.createTask === undefined) {
-      setTaskCreateError('Không thể tạo task từ giao diện hiện tại.');
+      setTaskCreateError(t('task.createNotAvailable'));
       return;
     }
     setTaskCreateBusy(true);
@@ -348,7 +361,7 @@ export function BoardLayout({
       setTasks((existing) => [...existing.filter((item) => item.id !== task.id), task]);
       setTaskDialogColumn(null);
     } catch (err) {
-      setTaskCreateError(err instanceof Error ? err.message : 'Không thể tạo task.');
+      setTaskCreateError(err instanceof Error ? err.message : t('task.createError'));
     } finally {
       setTaskCreateBusy(false);
     }
@@ -362,47 +375,53 @@ export function BoardLayout({
   if (showInitialLoading) {
     mainContent = (
       <main className="flex flex-1 items-center justify-center" data-testid="board-loading">
-        <p className="text-body-md text-on-surface-variant" role="status">Đang tải bảng công việc…</p>
+        <p className="text-body-md text-on-surface-variant" role="status">{t('board.loading')}</p>
       </main>
     );
   } else if (showFatalError) {
     mainContent = (
       <main className="flex flex-1 flex-col items-center justify-center gap-4 px-margin-page text-center" role="alert" data-testid="board-error">
         <span className="material-symbols-outlined text-4xl text-error" aria-hidden="true">cloud_off</span>
-        <p className="text-body-md text-on-surface-variant">{error ?? 'Không thể tải dữ liệu công việc.'}</p>
-        <button type="button" onClick={reload} className="rounded-lg bg-primary px-4 py-2 text-title-sm text-on-primary transition-opacity hover:opacity-90">Thử lại</button>
+        <p className="text-body-md text-on-surface-variant">{error ?? t('board.error')}</p>
+        <button type="button" onClick={reload} className="rounded-lg bg-primary px-4 py-2 text-title-sm text-on-primary transition-opacity hover:opacity-90">{t('board.retry')}</button>
       </main>
     );
   } else if (selectedView === 'all-projects') {
     mainContent = <ProjectsView client={client} projects={projects} onProjectsChanged={setProjects} />;
   } else if (selectedView === 'archived') {
-    mainContent = <TaskListView title="Archived" tasks={archivedTasks} />;
+    mainContent = <TaskListView title={t('nav.archived')} tasks={archivedTasks} />;
   } else if (selectedView === 'completed') {
-    mainContent = <TaskListView title="Completed" tasks={completedTasks} />;
+    mainContent = <TaskListView title={t('nav.completed')} tasks={completedTasks} />;
   } else if (selectedView === 'account-settings') {
     mainContent = <AccountSettingsPanel client={client} user={user} />;
+  } else if (selectedView === 'language-settings') {
+    mainContent = (
+      <ManagementPanel title={t('settings.language.title')}>
+        <LanguageSettingsPanel />
+      </ManagementPanel>
+    );
   } else if (selectedView === 'admin-users' || selectedView === 'admin-tokens' || selectedView === 'admin-audit') {
     if (user?.isAdmin !== true) {
       mainContent = (
-        <ManagementPanel title="Access Denied">
-          <p className="text-body-md text-error">You do not have permission to view this panel.</p>
+        <ManagementPanel title={t('admin.accessDenied')}>
+          <p className="text-body-md text-error">{t('admin.noPermission')}</p>
         </ManagementPanel>
       );
     } else if (selectedView === 'admin-tokens') {
       mainContent = (
-        <ManagementPanel title="MCP Token Administration">
+        <ManagementPanel title={t('admin.mcpTokens')}>
           <McpTokenAdminUI client={client} />
         </ManagementPanel>
       );
     } else if (selectedView === 'admin-users') {
       mainContent = (
-        <ManagementPanel title="User Management">
+        <ManagementPanel title={t('admin.userManagement')}>
           <AccountManagementUI client={client} />
         </ManagementPanel>
       );
     } else {
       mainContent = (
-        <ManagementPanel title="Audit Log">
+        <ManagementPanel title={t('admin.auditLog')}>
           <AuditLogUI client={client} />
         </ManagementPanel>
       );
@@ -412,7 +431,7 @@ export function BoardLayout({
       <>
         {selectedBoardId !== null && (
           <div className="bg-surface-container-high px-gutter py-2 text-body-sm text-on-surface-variant" data-testid="selected-board">
-            Selected board: {boards.find((board) => board.id === selectedBoardId)?.name ?? selectedBoardId}
+            {t('board.selectedBoard', { name: boards.find((board) => board.id === selectedBoardId)?.name ?? selectedBoardId })}
           </div>
         )}
         <BoardArea
@@ -420,6 +439,17 @@ export function BoardLayout({
           onOpenTask={onOpenTask}
           onAddTask={beginTaskCreate}
           onTaskDrop={(taskId, columnId) => moveTask(taskId, columnId)}
+          banner={
+            isBacklogView ? (
+              <div
+                className="mb-gutter rounded-lg border border-outline-variant bg-surface-container px-4 py-3 text-on-surface"
+                data-testid="backlog-banner"
+              >
+                <p className="font-title-sm text-title-sm">{t('board.backlogHeading')}</p>
+                <p className="text-body-sm text-on-surface-variant">{t('board.backlogDescription')}</p>
+              </div>
+            ) : undefined
+          }
           noFilterMatches={noFilterMatches}
         />
       </>
@@ -458,15 +488,15 @@ export function BoardLayout({
 
         {showInlineError && (
           <div role="alert" className="flex items-center justify-between gap-4 bg-error-container px-gutter py-2 text-body-sm text-on-error-container">
-            <span>{error ?? 'Không thể tải dữ liệu công việc.'}</span>
-            <button type="button" onClick={reload} className="rounded-lg border border-on-error-container/40 px-3 py-1 font-semibold transition-colors hover:bg-on-error-container/10">Thử lại</button>
+            <span>{error ?? t('board.error')}</span>
+            <button type="button" onClick={reload} className="rounded-lg border border-on-error-container/40 px-3 py-1 font-semibold transition-colors hover:bg-on-error-container/10">{t('board.retry')}</button>
           </div>
         )}
 
         {moveError !== null && (
           <div role="alert" className="flex items-center justify-between gap-4 bg-error-container px-gutter py-2 text-body-sm text-on-error-container" data-testid="move-error">
             <span>{moveError}</span>
-            <button type="button" onClick={clearMoveError} aria-label="Đóng thông báo" className="rounded-lg border border-on-error-container/40 px-3 py-1 font-semibold transition-colors hover:bg-on-error-container/10">Đóng</button>
+            <button type="button" onClick={clearMoveError} aria-label={t('board.closeNotificationLabel')} className="rounded-lg border border-on-error-container/40 px-3 py-1 font-semibold transition-colors hover:bg-on-error-container/10">{t('board.closeNotification')}</button>
           </div>
         )}
 
@@ -476,8 +506,8 @@ export function BoardLayout({
       <button
         type="button"
         onClick={() => setBoardDialogOpen(true)}
-        aria-label="Tạo bảng"
-        title="Tạo bảng"
+        aria-label={t('board.createBoard')}
+        title={t('board.createBoard')}
         className="fixed bottom-8 right-8 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-secondary text-on-secondary shadow-lg transition-transform hover:scale-110 active:scale-90"
       >
         <span className="material-symbols-outlined" aria-hidden="true">add</span>

@@ -36,18 +36,28 @@ const validCreateInputArb: fc.Arbitrary<CreateTokenInput> = fc.record({
   ownerUserId: fc.uuid(),
   ownerAgentId: fc.uuid(),
   scope: tokenScopeArb,
+  fallbackProjectId: fc.uuid(),
   expiresAt: fc.option(
     fc.date({ min: new Date('2025-01-01'), max: new Date('2030-12-31') }).map((d) => d.toISOString()),
     { nil: null },
   ),
-}).map((r) => ({
-  displayName: r.displayName,
-  ownerType: r.ownerType,
-  ownerUserId: r.ownerType === 'user' ? r.ownerUserId : null,
-  ownerAgentId: r.ownerType === 'agent' ? r.ownerAgentId : null,
-  scope: r.scope,
-  expiresAt: r.expiresAt,
-}));
+}).map((r) => {
+  // Req 9.5: project-scoped AI_Agent tokens MUST have at least one project, so
+  // a "valid" create input for an agent owner always carries ≥1 projectId.
+  // User tokens may have an empty projectIds set.
+  const projectIds =
+    r.ownerType === 'agent' && r.scope.projectIds.length === 0
+      ? [r.fallbackProjectId]
+      : r.scope.projectIds;
+  return {
+    displayName: r.displayName,
+    ownerType: r.ownerType,
+    ownerUserId: r.ownerType === 'user' ? r.ownerUserId : null,
+    ownerAgentId: r.ownerType === 'agent' ? r.ownerAgentId : null,
+    scope: { projectIds, permissions: r.scope.permissions },
+    expiresAt: r.expiresAt,
+  };
+});
 
 // ─── Token-like string detector ───────────────────────────────────────────────
 

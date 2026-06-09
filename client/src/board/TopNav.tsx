@@ -10,6 +10,7 @@
 import type { Creator, ViewMode } from '@kanban/domain';
 import type { SyncStatus } from './useSyncChannel.js';
 import { SyncIndicator } from './SyncIndicator.js';
+import { useI18n } from '../i18n/index.js';
 
 /** A Creator option for the filter dropdown (id + display name). */
 export type CreatorOption = Pick<Creator, 'id' | 'displayName'>;
@@ -48,6 +49,8 @@ export function TopNav({
   userName,
   onLogout,
 }: TopNavProps): JSX.Element {
+  const { t } = useI18n();
+
   return (
     <header
       className="z-10 flex h-16 w-full items-center justify-between gap-4 bg-surface px-gutter shadow-sm"
@@ -70,20 +73,20 @@ export function TopNav({
             type="text"
             value={titleQuery}
             onChange={(e) => onTitleQueryChange?.(e.target.value)}
-            placeholder="Lọc theo tiêu đề…"
-            aria-label="Lọc theo tiêu đề"
+            placeholder={t('common.filter.byTitle')}
+            aria-label={t('common.filter.byTitleLabel')}
             className="w-56 rounded-full border-none bg-surface-container-high py-1.5 pl-10 pr-4 text-body-sm text-on-surface outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
         {/* Creator filter (Req 20.3 — wiring in task 16.4). */}
         <select
-          aria-label="Lọc theo người tạo"
+          aria-label={t('common.filter.byCreator')}
           value={creatorId ?? ''}
           onChange={(e) => onCreatorChange?.(e.target.value === '' ? null : e.target.value)}
           className="rounded-full bg-surface-container-high px-3 py-1.5 text-body-sm text-on-surface outline-none focus:ring-1 focus:ring-primary"
         >
-          <option value="">Mọi người tạo</option>
+          <option value="">{t('common.filter.allCreators')}</option>
           {creators.map((creator) => (
             <option key={creator.id} value={creator.id}>
               {creator.displayName}
@@ -95,7 +98,7 @@ export function TopNav({
         <div
           className="flex items-center rounded-full bg-surface-container-high p-0.5"
           role="group"
-          aria-label="Chế độ xem"
+          aria-label={t('common.viewMode')}
           data-testid="view-mode-toggle"
         >
           {VIEW_MODES.map((mode) => {
@@ -130,7 +133,7 @@ export function TopNav({
             onClick={onLogout}
             className="rounded-lg border border-outline-variant px-3 py-1 text-body-sm text-on-surface transition-colors hover:bg-surface-container-high"
           >
-            Đăng xuất
+            {t('auth.logout')}
           </button>
         )}
       </div>

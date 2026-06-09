@@ -96,4 +96,4 @@ Admin panel is accessible from the web UI sidebar after logging in with an admin
 
 ## License
 
-Private — EBE Co.
+Public — EBE Co.

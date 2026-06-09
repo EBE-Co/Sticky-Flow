@@ -8,7 +8,7 @@ export { TopNav } from './TopNav.js';
 export type { TopNavProps, CreatorOption } from './TopNav.js';
 export { KanbanColumn } from './KanbanColumn.js';
 export type { KanbanColumnProps } from './KanbanColumn.js';
-export { TaskCard, UNASSIGNED_LABEL } from './TaskCard.js';
+export { TaskCard } from './TaskCard.js';
 export type { TaskCardProps } from './TaskCard.js';
 export { ProgressBar } from './ProgressBar.js';
 export { TitleStatusIcon } from './TitleStatusIcon.js';

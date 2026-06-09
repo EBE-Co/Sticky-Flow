@@ -6,6 +6,7 @@
 // tasks 16.x; here the authenticated area is a minimal shell.
 
 import type { ApiClient } from './api/client.js';
+import { I18nProvider, useI18n } from './i18n';
 import { AuthProvider, useAuth } from './auth/AuthContext.js';
 import { LoginScreen } from './components/LoginScreen.js';
 import { BoardShell } from './components/BoardShell.js';
@@ -13,12 +14,13 @@ import { BoardShell } from './components/BoardShell.js';
 /** Chooses what to render based on auth status. */
 function AppRoutes({ client }: { client?: ApiClient }): JSX.Element {
   const { status } = useAuth();
+  const { t } = useI18n();
 
   if (status === 'checking') {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background text-on-surface">
         <p className="text-body-md text-on-surface-variant" role="status">
-          Đang tải…
+          {t('auth.loading')}
         </p>
       </main>
     );
@@ -35,8 +37,10 @@ export interface AppProps {
 
 export function App({ client }: AppProps = {}): JSX.Element {
   return (
-    <AuthProvider client={client}>
-      <AppRoutes client={client} />
-    </AuthProvider>
+    <I18nProvider>
+      <AuthProvider client={client}>
+        <AppRoutes client={client} />
+      </AuthProvider>
+    </I18nProvider>
   );
 }

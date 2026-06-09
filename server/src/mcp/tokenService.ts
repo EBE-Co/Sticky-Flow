@@ -300,6 +300,12 @@ export interface TokenRepository {
   update(tokenId: string, fields: { displayName?: string; scope?: TokenScope }): Promise<void>;
   /** Look up owner status by token's owner type and id. */
   getOwnerStatus(ownerType: OwnerType, ownerId: string): Promise<'active' | 'disabled' | 'deleted' | undefined>;
+  /**
+   * Resolve the token owner's display name for attribution
+   * (`ownerAgentId → ai_agent.display_name`, `ownerUserId → user.display_name`).
+   * Returns `undefined` when the owner cannot be found.
+   */
+  getOwnerDisplayName?(ownerType: OwnerType, ownerId: string): Promise<string | undefined>;
   /** Get existing project IDs (for scope validation). */
   getExistingProjectIds(projectIds: string[]): Promise<Set<string>>;
   /** Get all valid permission keys (for scope validation). */

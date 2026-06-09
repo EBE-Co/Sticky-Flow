@@ -60,6 +60,9 @@ import {
 const MCP_CTX: OperationContext = {
   actor: { id: 'agent', displayName: 'AI Agent', type: 'agent' },
   origin: 'MCP',
+  // Token-scoped project so the create_task project gate (Bug 1) resolves a
+  // project; all tools forward this context unchanged.
+  projectScope: ['project-1'],
 };
 
 /** A spy-backed McpTaskStore (every method is a vi.fn()). */

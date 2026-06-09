@@ -99,6 +99,45 @@ function enumProp(values: readonly string[], description: string): JsonSchemaPro
   return { type: 'string', enum: values, description };
 }
 
+/**
+ * Optional `verbosity` parameter for the heavy Task-returning tools.
+ *
+ * `"full"` (default when omitted) returns the complete entity state. `"summary"`
+ * returns a compact, context-complete projection: identifiers, current column,
+ * progress counts, child subtask/tag references, and a last-note preview — i.e.
+ * everything an agent needs to keep reasoning and acting, at a fraction of the
+ * token cost. Verbose, agent-already-known, or derivable fields (full note
+ * bodies, per-entity timestamps, creator objects, the long description) are
+ * dropped.
+ */
+function verbosityProp(): JsonSchemaProperty {
+  return {
+    type: 'string',
+    enum: ['summary', 'full'],
+    description:
+      'Response detail level. "full" (default) returns the complete entity; ' +
+      '"summary" returns a compact projection (id, title, column, progress, ' +
+      'subtask/tag references, last-note preview) that still conveys full ' +
+      'operational context at much lower token cost.',
+  };
+}
+
+/**
+ * Tools whose result is a full Task object — the only payloads heavy enough to
+ * benefit from a `summary` projection. The optional `verbosity` parameter is
+ * injected into exactly these schemas (see {@link MCP_TOOLS}).
+ */
+const VERBOSITY_AWARE_TOOLS: ReadonlySet<string> = new Set([
+  'create_task',
+  'assign_task',
+  'move_task_to_column',
+  'complete_task',
+  'archive_task',
+  'update_subtask_status',
+  'add_tag_to_task',
+  'remove_tag_from_task',
+]);
+
 // --- Danh mục 14 MCP_Tool -----------------------------------------------------
 
 const TOOL_DEFINITIONS: readonly McpToolDefinition[] = [
@@ -317,8 +356,28 @@ function deepFreeze<T>(value: T): T {
 /**
  * Danh mục bất biến gồm đúng 14 MCP_Tool. Đây là nguồn dữ liệu duy nhất cho
  * phản hồi `tools/list` và cho luồng xử lý lời gọi ở Task 12.3.
+ *
+ * The optional `verbosity` parameter is injected (without touching the
+ * `required` set) into the Task-returning tools so callers can opt into a
+ * compact, token-efficient response while the default stays fully backward
+ * compatible.
  */
-export const MCP_TOOLS: readonly McpToolDefinition[] = deepFreeze(TOOL_DEFINITIONS);
+const TOOL_DEFINITIONS_WITH_VERBOSITY: readonly McpToolDefinition[] =
+  TOOL_DEFINITIONS.map((tool) =>
+    VERBOSITY_AWARE_TOOLS.has(tool.name)
+      ? {
+          ...tool,
+          inputSchema: {
+            ...tool.inputSchema,
+            properties: { ...tool.inputSchema.properties, verbosity: verbosityProp() },
+          },
+        }
+      : tool,
+  );
+
+export const MCP_TOOLS: readonly McpToolDefinition[] = deepFreeze(
+  TOOL_DEFINITIONS_WITH_VERBOSITY,
+);
 
 /** Số lượng MCP_Tool theo yêu cầu (Req 7.1). */
 export const MCP_TOOL_COUNT = 14;

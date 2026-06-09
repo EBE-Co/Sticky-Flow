@@ -17,7 +17,7 @@
 // and is trivial to unit-test with fakes. Task 13.1 (server startup) and the
 // MCP SDK server adapter both consume {@link createMcpToolDispatcher}.
 
-import { toolNotFound, validationError } from '@kanban/domain';
+import { toolNotFound, validationError, projectNotFound } from '@kanban/domain';
 import type {
   BaseGroup,
   Column,
@@ -173,6 +173,63 @@ function entity(entityId: string, entityState: unknown): McpEntityResult {
   return { kind: 'entity', entityId, entityState };
 }
 
+/** Response detail level for Task-returning tools. */
+type Verbosity = 'summary' | 'full';
+
+/**
+ * Compact, context-complete projection of a Task for `verbosity: 'summary'`.
+ *
+ * Preserves everything an agent needs to keep reasoning and acting after a
+ * mutation — the task identity, its current column, progress, and every child
+ * reference (subtask ids/titles/statuses, tag ids/names) — plus a short
+ * preview of the latest note. It deliberately omits only verbose, derivable, or
+ * agent-already-known fields: full note bodies, per-entity timestamps, the
+ * creator object, and the long description. This typically cuts the response
+ * size roughly in half without losing operational context.
+ */
+function summarizeTask(task: Task): unknown {
+  const total = task.subtasks.length;
+  const done = task.subtasks.filter((s) => s.status === 'done').length;
+  const lastNote =
+    task.notes.length > 0 ? task.notes[task.notes.length - 1] : null;
+  return {
+    id: task.id,
+    title: task.title,
+    columnId: task.status,
+    archived: task.archived,
+    category: task.category,
+    assigneeId: task.assignee?.id ?? null,
+    progress: { done, total },
+    subtasks: task.subtasks.map((s) => ({
+      id: s.id,
+      title: s.title,
+      status: s.status,
+    })),
+    tags: task.tags.map((t) => ({ id: t.id, name: t.name })),
+    notes: {
+      count: task.notes.length,
+      latest:
+        lastNote === null
+          ? null
+          : {
+              authorName: lastNote.authorName,
+              preview:
+                lastNote.content.length > 80
+                  ? `${lastNote.content.slice(0, 80)}…`
+                  : lastNote.content,
+            },
+    },
+  };
+}
+
+/**
+ * Builds an entity result for a Task, returning either the full object or the
+ * compact {@link summarizeTask} projection depending on `verbosity`.
+ */
+function taskEntity(task: Task, verbosity: Verbosity): McpEntityResult {
+  return entity(task.id, verbosity === 'summary' ? summarizeTask(task) : task);
+}
+
 /** Builds an {@link McpListResult} for a read tool. */
 function list(entities: readonly unknown[]): McpListResult {
   return { kind: 'list', entities };
@@ -191,6 +248,39 @@ function toValidationError(errors: readonly FieldValidationError[]): Error {
   const detail = errors.map((e) => e.message).join('; ');
   const fieldList = named.length > 0 ? ` (${named.join(', ')})` : '';
   return validationError(`Tham số không hợp lệ${fieldList}: ${detail}`, named[0]);
+}
+
+/**
+ * Resolves the target project for an MCP `create_task` call (Bug 1).
+ *
+ * Unlike the REST/UI create path — which always carries a board/project
+ * context — the MCP path historically created an unscoped task with no project
+ * gating. The fix requires a project to be resolvable BEFORE any write:
+ *
+ *   1. an explicit `projectId` argument on the call, if present and non-blank;
+ *   2. otherwise the authenticated context's `projectScope`, populated from the
+ *      MCP token's `scope.projectIds` by the transport.
+ *
+ * Returns the resolved project id, or `null` when none resolves. The dispatcher
+ * rejects a `null` result with `PROJECT_NOT_FOUND` so no task row and no
+ * Change_Log_Entry are ever written.
+ */
+function resolveCreateTaskProject(
+  args: Record<string, unknown>,
+  ctx: OperationContext,
+): string | null {
+  const explicit = args.projectId;
+  if (typeof explicit === 'string' && explicit.trim().length > 0) {
+    return explicit;
+  }
+  const scope = ctx.projectScope;
+  if (scope !== undefined) {
+    const resolved = scope.find((id) => typeof id === 'string' && id.trim().length > 0);
+    if (resolved !== undefined) {
+      return resolved;
+    }
+  }
+  return null;
 }
 
 /**
@@ -232,9 +322,20 @@ export function createMcpToolDispatcher(
     // method with origin='MCP' (Req 7.4) and return the affected entity's id +
     // post-operation state (Req 7.6). Read tools return the listing.
     const a = (args ?? {}) as Record<string, unknown>;
+    const verbosity: Verbosity = a.verbosity === 'summary' ? 'summary' : 'full';
 
     switch (name) {
       case 'create_task': {
+        // Bug 1 — project gate. The MCP create path must resolve an existing
+        // project (from the token scope and/or an explicit project argument)
+        // before any write. When none resolves, reject with PROJECT_NOT_FOUND
+        // BEFORE calling Task_Store so no task row and no Change_Log_Entry are
+        // written. The REST/UI create path is unaffected (it does not go
+        // through this dispatcher).
+        const projectId = resolveCreateTaskProject(a, validCtx);
+        if (projectId === null) {
+          throw projectNotFound();
+        }
         const task = await store.createTask(
           {
             title: a.title as string,
@@ -244,7 +345,7 @@ export function createMcpToolDispatcher(
           },
           validCtx,
         );
-        return entity(task.id, task);
+        return taskEntity(task, verbosity);
       }
       case 'assign_task': {
         const task = await store.assignTask(
@@ -252,7 +353,7 @@ export function createMcpToolDispatcher(
           a.assigneeId as string | null,
           validCtx,
         );
-        return entity(task.id, task);
+        return taskEntity(task, verbosity);
       }
       case 'move_task_to_column': {
         const task = await store.moveTask(
@@ -260,15 +361,15 @@ export function createMcpToolDispatcher(
           a.columnId as string,
           validCtx,
         );
-        return entity(task.id, task);
+        return taskEntity(task, verbosity);
       }
       case 'complete_task': {
         const task = await store.completeTask(a.taskId as string, validCtx);
-        return entity(task.id, task);
+        return taskEntity(task, verbosity);
       }
       case 'archive_task': {
         const task = await store.archiveTask(a.taskId as string, validCtx);
-        return entity(task.id, task);
+        return taskEntity(task, verbosity);
       }
       case 'create_column': {
         const column = await store.createColumn(
@@ -297,7 +398,7 @@ export function createMcpToolDispatcher(
           a.status as SubtaskStatus,
           validCtx,
         );
-        return entity(task.id, task);
+        return taskEntity(task, verbosity);
       }
       case 'add_note': {
         const note = await store.addNote(
@@ -321,7 +422,7 @@ export function createMcpToolDispatcher(
           a.tagId as string,
           validCtx,
         );
-        return entity(task.id, task);
+        return taskEntity(task, verbosity);
       }
       case 'remove_tag_from_task': {
         const task = await store.removeTagFromTask(
@@ -329,7 +430,7 @@ export function createMcpToolDispatcher(
           a.tagId as string,
           validCtx,
         );
-        return entity(task.id, task);
+        return taskEntity(task, verbosity);
       }
       default:
         // Unreachable: `getMcpTool` already guaranteed a known catalog name.

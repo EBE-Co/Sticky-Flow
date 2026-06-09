@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { AppError } from '@kanban/domain';
 import type { ApiClient, RoleAwareSessionUser } from '../api/client.js';
+import { useI18n } from '../i18n/index.js';
 
 interface FieldErrors { currentPassword?: string; newPassword?: string; username?: string; displayName?: string; password?: string; roles?: string; form?: string }
 
@@ -18,6 +19,7 @@ function roleList(raw: string): string[] {
   return raw.split(',').map((role) => role.trim()).filter(Boolean);
 }
 export function AccountSettingsPanel({ client, user }: AccountSettingsPanelProps): JSX.Element {
+  const { t } = useI18n();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -35,7 +37,7 @@ export function AccountSettingsPanel({ client, user }: AccountSettingsPanelProps
     setPasswordChanged(false);
     setErrors({});
     if (client.changePassword === undefined) {
-      setErrors({ form: 'Chức năng đổi mật khẩu chưa sẵn sàng.' });
+      setErrors({ form: t('account.changePasswordNotReady') });
       return;
     }
     setBusy('password');
@@ -45,7 +47,7 @@ export function AccountSettingsPanel({ client, user }: AccountSettingsPanelProps
       setNewPassword('');
       setPasswordChanged(true);
     } catch (error) {
-      const safe = safeError(error, 'Không thể đổi mật khẩu.');
+      const safe = safeError(error, t('account.changePasswordError'));
       setErrors({ [safe.field ?? 'currentPassword']: safe.message });
     } finally {
       setBusy(null);
@@ -57,11 +59,11 @@ export function AccountSettingsPanel({ client, user }: AccountSettingsPanelProps
     setAccountCreated(null);
     setErrors({});
     if (!isAdmin) {
-      setErrors({ form: 'Chỉ quản trị viên mới có thể tạo tài khoản.' });
+      setErrors({ form: t('account.adminOnly') });
       return;
     }
     if (client.createAccount === undefined) {
-      setErrors({ form: 'Chức năng tạo tài khoản chưa sẵn sàng.' });
+      setErrors({ form: t('account.createAccountNotReady') });
       return;
     }
     setBusy('account');
@@ -73,7 +75,7 @@ export function AccountSettingsPanel({ client, user }: AccountSettingsPanelProps
       setRoles('user');
       setAccountCreated(created.username);
     } catch (error) {
-      const safe = safeError(error, 'Không thể tạo tài khoản.');
+      const safe = safeError(error, t('account.createAccountError'));
       setErrors({ [safe.field ?? 'form']: safe.message });
     } finally {
       setBusy(null);
@@ -83,40 +85,40 @@ export function AccountSettingsPanel({ client, user }: AccountSettingsPanelProps
     <main className="flex-1 overflow-auto bg-surface px-margin-page py-8" data-testid="account-settings-panel">
       <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-2">
         <section className="rounded-3xl bg-surface-container-low p-6 shadow-sm">
-          <h2 className="text-title-lg font-bold text-on-surface">Đổi mật khẩu</h2>
-          <p className="mt-1 text-body-sm text-on-surface-variant">Nhập mật khẩu hiện tại và mật khẩu mới. Hệ thống không hiển thị hoặc lưu mật khẩu dạng rõ.</p>
+          <h2 className="text-title-lg font-bold text-on-surface">{t('account.changePassword')}</h2>
+          <p className="mt-1 text-body-sm text-on-surface-variant">{t('account.changePasswordDescription')}</p>
           <form className="mt-6 space-y-4" onSubmit={(event) => void submitPassword(event)}>
             <label className="block text-body-sm font-semibold text-on-surface">
-              Mật khẩu hiện tại
+              {t('account.currentPassword')}
               <input className="mt-1 w-full rounded-xl bg-surface-container-high px-4 py-2 outline-none focus:ring-2 focus:ring-primary" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} aria-invalid={errors.currentPassword !== undefined} />
             </label>
             {errors.currentPassword !== undefined && <p className="text-body-sm text-error" role="alert">{errors.currentPassword}</p>}
             <label className="block text-body-sm font-semibold text-on-surface">
-              Mật khẩu mới
+              {t('account.newPassword')}
               <input className="mt-1 w-full rounded-xl bg-surface-container-high px-4 py-2 outline-none focus:ring-2 focus:ring-primary" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} aria-invalid={errors.newPassword !== undefined} />
             </label>
             {errors.newPassword !== undefined && <p className="text-body-sm text-error" role="alert">{errors.newPassword}</p>}
-            {passwordChanged && <p className="text-body-sm text-primary" role="status">Đã cập nhật mật khẩu. Vui lòng đăng nhập lại nếu phiên hiện tại hết hiệu lực.</p>}
-            <button className="rounded-xl bg-primary px-4 py-2 text-title-sm text-on-primary disabled:opacity-50" type="submit" disabled={busy === 'password'}>Cập nhật mật khẩu</button>
+            {passwordChanged && <p className="text-body-sm text-primary" role="status">{t('account.passwordChanged')}</p>}
+            <button className="rounded-xl bg-primary px-4 py-2 text-title-sm text-on-primary disabled:opacity-50" type="submit" disabled={busy === 'password'}>{t('account.updatePassword')}</button>
           </form>
         </section>
 
         <section className="rounded-3xl bg-surface-container-low p-6 shadow-sm" aria-disabled={!isAdmin}>
-          <h2 className="text-title-lg font-bold text-on-surface">Tạo tài khoản</h2>
-          <p className="mt-1 text-body-sm text-on-surface-variant">Chỉ quản trị viên có quyền account:create mới có thể tạo tài khoản và gán role.</p>
-          {!isAdmin && <p className="mt-4 rounded-xl bg-error-container p-3 text-body-sm text-on-error-container" role="alert">Bạn không có quyền tạo tài khoản.</p>}
+          <h2 className="text-title-lg font-bold text-on-surface">{t('account.createAccount')}</h2>
+          <p className="mt-1 text-body-sm text-on-surface-variant">{t('account.createAccountDescription')}</p>
+          {!isAdmin && <p className="mt-4 rounded-xl bg-error-container p-3 text-body-sm text-on-error-container" role="alert">{t('account.createAccountNoPermission')}</p>}
           {isAdmin && <form className="mt-6 space-y-4" onSubmit={(event) => void submitAccount(event)}>
-            <label className="block text-body-sm font-semibold text-on-surface">Tên đăng nhập duy nhất<input className="mt-1 w-full rounded-xl bg-surface-container-high px-4 py-2 outline-none focus:ring-2 focus:ring-primary" value={username} onChange={(event) => setUsername(event.target.value)} aria-invalid={errors.username !== undefined} /></label>
+            <label className="block text-body-sm font-semibold text-on-surface">{t('account.username')}<input className="mt-1 w-full rounded-xl bg-surface-container-high px-4 py-2 outline-none focus:ring-2 focus:ring-primary" value={username} onChange={(event) => setUsername(event.target.value)} aria-invalid={errors.username !== undefined} /></label>
             {errors.username !== undefined && <p className="text-body-sm text-error" role="alert">{errors.username}</p>}
-            <label className="block text-body-sm font-semibold text-on-surface">Tên hiển thị<input className="mt-1 w-full rounded-xl bg-surface-container-high px-4 py-2 outline-none focus:ring-2 focus:ring-primary" value={displayName} onChange={(event) => setDisplayName(event.target.value)} aria-invalid={errors.displayName !== undefined} /></label>
+            <label className="block text-body-sm font-semibold text-on-surface">{t('account.displayName')}<input className="mt-1 w-full rounded-xl bg-surface-container-high px-4 py-2 outline-none focus:ring-2 focus:ring-primary" value={displayName} onChange={(event) => setDisplayName(event.target.value)} aria-invalid={errors.displayName !== undefined} /></label>
             {errors.displayName !== undefined && <p className="text-body-sm text-error" role="alert">{errors.displayName}</p>}
-            <label className="block text-body-sm font-semibold text-on-surface">Mật khẩu<input className="mt-1 w-full rounded-xl bg-surface-container-high px-4 py-2 outline-none focus:ring-2 focus:ring-primary" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={errors.password !== undefined} /></label>
+            <label className="block text-body-sm font-semibold text-on-surface">{t('account.password')}<input className="mt-1 w-full rounded-xl bg-surface-container-high px-4 py-2 outline-none focus:ring-2 focus:ring-primary" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={errors.password !== undefined} /></label>
             {errors.password !== undefined && <p className="text-body-sm text-error" role="alert">{errors.password}</p>}
-            <label className="block text-body-sm font-semibold text-on-surface">Role (cách nhau bằng dấu phẩy)<input className="mt-1 w-full rounded-xl bg-surface-container-high px-4 py-2 outline-none focus:ring-2 focus:ring-primary" value={roles} onChange={(event) => setRoles(event.target.value)} aria-invalid={errors.roles !== undefined} /></label>
+            <label className="block text-body-sm font-semibold text-on-surface">{t('account.roles')}<input className="mt-1 w-full rounded-xl bg-surface-container-high px-4 py-2 outline-none focus:ring-2 focus:ring-primary" value={roles} onChange={(event) => setRoles(event.target.value)} aria-invalid={errors.roles !== undefined} /></label>
             {errors.roles !== undefined && <p className="text-body-sm text-error" role="alert">{errors.roles}</p>}
             {errors.form !== undefined && <p className="text-body-sm text-error" role="alert">{errors.form}</p>}
-            {accountCreated !== null && <p className="text-body-sm text-primary" role="status">Đã tạo tài khoản {accountCreated}.</p>}
-            <button className="rounded-xl bg-secondary px-4 py-2 text-title-sm text-on-secondary disabled:opacity-50" type="submit" disabled={busy === 'account'}>Tạo tài khoản</button>
+            {accountCreated !== null && <p className="text-body-sm text-primary" role="status">{t('account.accountCreated', { username: accountCreated })}</p>}
+            <button className="rounded-xl bg-secondary px-4 py-2 text-title-sm text-on-secondary disabled:opacity-50" type="submit" disabled={busy === 'account'}>{t('account.createAccountSubmit')}</button>
           </form>}
         </section>
       </div>

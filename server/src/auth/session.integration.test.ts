@@ -109,6 +109,23 @@ function makeConnection(db: FakeDatabase): DbConnection {
         });
         return result(WRITE_RESULT);
       }
+      // login records last successful login (real updateUserLastLoginAt path,
+      // run inside withTransaction). Treat it as a normal write: stamp the
+      // matching row's last_login_at / updated_at when present.
+      if (sql.includes('UPDATE `user`') && sql.includes('last_login_at')) {
+        const id = String(params.userId);
+        const lastLoginAt = params.lastLoginAt;
+        write(() => {
+          const row = db.users.get(id) as
+            | (UserRow & { last_login_at?: unknown; updated_at?: unknown })
+            | undefined;
+          if (row !== undefined) {
+            row.last_login_at = lastLoginAt;
+            row.updated_at = lastLoginAt;
+          }
+        });
+        return result(WRITE_RESULT);
+      }
       if (sql.includes('FROM `user`') && sql.includes(':username')) {
         const row = [...db.users.values()].find(
           (u) => u.username === params.username,

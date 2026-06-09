@@ -218,9 +218,9 @@ describe('MCP Token Admin REST Endpoints (task 4.2)', () => {
       });
       expect(res.statusCode).toBe(200);
       const body = res.json();
-      expect(Array.isArray(body)).toBe(true);
-      expect(body.length).toBeGreaterThan(0);
-      const token = body[0];
+      expect(Array.isArray(body.items)).toBe(true);
+      expect(body.items.length).toBeGreaterThan(0);
+      const token = body.items[0];
       // Metadata fields present
       expect(token.id).toBe('tok-1');
       expect(token.displayName).toBe('CI Agent Token');
@@ -245,7 +245,7 @@ describe('MCP Token Admin REST Endpoints (task 4.2)', () => {
         headers: { cookie: authCookie() },
       });
       expect(res.statusCode).toBe(200);
-      expect(res.json().length).toBeGreaterThan(0);
+      expect(res.json().items.length).toBeGreaterThan(0);
       await app.close();
     });
 

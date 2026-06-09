@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { ChangeLogEntry, Column, Tag, Task } from '@kanban/domain';
 import { BoardShell } from './BoardShell.js';
 import { AuthProvider } from '../auth/AuthContext.js';
+import { I18nProvider } from '../i18n/index.js';
 import type { ApiClient, AuthStatus } from '../api/client.js';
 
 const USER = { id: 'u1', username: 'alice', displayName: 'Alice' };
@@ -52,9 +53,11 @@ function fakeClient(overrides: Partial<ApiClient> = {}): ApiClient {
 
 function renderShell(client: ApiClient): void {
   render(
-    <AuthProvider client={client}>
-      <BoardShell client={client} />
-    </AuthProvider>,
+    <I18nProvider defaultLocale="vi">
+      <AuthProvider client={client}>
+        <BoardShell client={client} />
+      </AuthProvider>
+    </I18nProvider>,
   );
 }
 

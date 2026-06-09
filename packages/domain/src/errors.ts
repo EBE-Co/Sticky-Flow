@@ -22,6 +22,8 @@ export const ErrorCode = {
   USER_NOT_FOUND: 'USER_NOT_FOUND',
   /** Tag không tồn tại. */
   TAG_NOT_FOUND: 'TAG_NOT_FOUND',
+  /** Không phân giải được Project (ví dụ: MCP create_task không có project). */
+  PROJECT_NOT_FOUND: 'PROJECT_NOT_FOUND',
   /** Subtask không tồn tại. */
   SUBTASK_NOT_FOUND: 'SUBTASK_NOT_FOUND',
   /** Tên Column/Tag trùng. */
@@ -109,6 +111,13 @@ export function userNotFound(userId: string): AppError {
 /** Tag không tồn tại. */
 export function tagNotFound(tagId: string): AppError {
   return new AppError(ErrorCode.TAG_NOT_FOUND, `Tag không tồn tại: ${tagId}`);
+}
+
+/** Không phân giải được Project cho thao tác (ví dụ MCP create_task). */
+export function projectNotFound(
+  message = 'Không tìm thấy Project nào để tạo Task',
+): AppError {
+  return new AppError(ErrorCode.PROJECT_NOT_FOUND, message);
 }
 
 /** Subtask không tồn tại. */

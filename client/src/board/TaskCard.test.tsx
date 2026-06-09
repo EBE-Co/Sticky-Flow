@@ -1,7 +1,29 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render as baseRender, screen, fireEvent } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
 import type { Task } from '@kanban/domain';
-import { TaskCard, UNASSIGNED_LABEL } from './TaskCard.js';
+import { TaskCard } from './TaskCard.js';
+import { I18nProvider } from '../i18n/index.js';
+import viTranslations from '../i18n/locales/vi.json';
+
+/** The unassigned indicator label as rendered in the default (vi) locale. */
+const UNASSIGNED_LABEL = viTranslations['task.unassigned'];
+
+/** Render a component tree wrapped in the i18n provider (Vietnamese default). */
+function render(
+  ui: ReactElement,
+  options?: Parameters<typeof baseRender>[1],
+): ReturnType<typeof baseRender> {
+  return baseRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <I18nProvider defaultLocale="vi">{children}</I18nProvider>
+    ),
+    ...options,
+  });
+}
+
+/** Backwards-compatible alias used by existing tests. */
+const renderWithI18n = render;
 
 /** Build a Task with sensible defaults for card-render tests. */
 function makeTask(overrides: Partial<Task> = {}): Task {
@@ -25,13 +47,13 @@ function makeTask(overrides: Partial<Task> = {}): Task {
 
 describe('<TaskCard>', () => {
   it('shows "Chưa gán" when the task has no assignee (Req 1.4)', () => {
-    render(<TaskCard task={makeTask({ assignee: null })} />);
+    renderWithI18n(<TaskCard task={makeTask({ assignee: null })} />);
     expect(screen.getByText(UNASSIGNED_LABEL)).toBeInTheDocument();
     expect(screen.getByTestId('assignee-unassigned')).toBeInTheDocument();
   });
 
   it('shows the assignee name (and not "Chưa gán") when assigned (Req 6.2)', () => {
-    render(
+    renderWithI18n(
       <TaskCard task={makeTask({ assignee: { id: 'u2', displayName: 'Bob' } })} />,
     );
     expect(screen.getByText('Bob')).toBeInTheDocument();
@@ -46,7 +68,7 @@ describe('<TaskCard>', () => {
       assignee: { id: 'u2', displayName: 'Bob' },
       subtasks: [{ id: 's1', title: 'Sub A', status: 'not done' }],
     });
-    const { container } = render(<TaskCard task={task} />);
+    const { container } = renderWithI18n(<TaskCard task={task} />);
 
     // Collect the order in which the key markers appear in the DOM.
     const markers = [

@@ -6,6 +6,7 @@ import { persistenceError } from '@kanban/domain';
 import { BoardLayout } from './BoardLayout.js';
 import type { SyncSocket } from './useSyncChannel.js';
 import { AuthProvider } from '../auth/AuthContext.js';
+import { I18nProvider } from '../i18n/index.js';
 import type { ApiClient, AuthStatus } from '../api/client.js';
 
 const USER = { id: 'u1', username: 'alice', displayName: 'Alice' };
@@ -57,9 +58,11 @@ function fakeClient(overrides: Partial<ApiClient> = {}): ApiClient {
 /** Render BoardLayout inside an AuthProvider primed with the same client. */
 function renderBoard(client: ApiClient, props: Partial<React.ComponentProps<typeof BoardLayout>> = {}): void {
   render(
-    <AuthProvider client={client}>
-      <BoardLayout client={client} {...props} />
-    </AuthProvider>,
+    <I18nProvider>
+      <AuthProvider client={client}>
+        <BoardLayout client={client} {...props} />
+      </AuthProvider>
+    </I18nProvider>,
   );
 }
 
@@ -322,10 +325,10 @@ describe('<BoardLayout> authenticated management views', () => {
     expect(screen.getByText('Active task')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Active Sprint/i })).toHaveAttribute('aria-current', 'page');
 
-    fireEvent.click(screen.getByRole('link', { name: /All Projects/i }));
+    fireEvent.click(screen.getByRole('link', { name: /Tất cả dự án/i }));
 
-    expect(await screen.findByRole('heading', { name: 'All Projects' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /All Projects/i })).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('heading', { name: 'Tất cả dự án' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Tất cả dự án/i })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByTestId('board-area')).not.toBeInTheDocument();
   });
 
@@ -339,7 +342,7 @@ describe('<BoardLayout> authenticated management views', () => {
 
     renderBoard(client);
     await screen.findByTestId('board-area');
-    fireEvent.click(screen.getByRole('link', { name: /All Projects/i }));
+    fireEvent.click(screen.getByRole('link', { name: /Tất cả dự án/i }));
 
     expect(await screen.findByText('Alpha')).toBeInTheDocument();
     expect(screen.queryByText('Archived Project')).not.toBeInTheDocument();
@@ -363,16 +366,16 @@ describe('<BoardLayout> authenticated management views', () => {
 
     renderBoard(client);
     await screen.findByTestId('board-area');
-    fireEvent.click(screen.getByRole('link', { name: /All Projects/i }));
+    fireEvent.click(screen.getByRole('link', { name: /Tất cả dự án/i }));
 
     expect(await screen.findByText('Bob')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Member user id for Alpha'), { target: { value: 'u3' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add member' }));
+    fireEvent.change(screen.getByLabelText('ID thành viên cho Alpha'), { target: { value: 'u3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm thành viên' }));
 
     await waitFor(() => expect(addProjectMember).toHaveBeenCalledWith('p1', { userId: 'u3' }));
     expect(await screen.findByText('Cara')).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove member' })[0]!);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Xóa thành viên' })[0]!);
     await waitFor(() => expect(removeProjectMember).toHaveBeenCalledWith('p1', 'u2'));
   });
 
@@ -391,11 +394,11 @@ describe('<BoardLayout> authenticated management views', () => {
 
     renderBoard(client);
     await screen.findByTestId('board-area');
-    fireEvent.click(screen.getByRole('link', { name: /Archived/i }));
+    fireEvent.click(screen.getByRole('link', { name: /Đã lưu trữ/i }));
     expect(await screen.findByText('Archived task')).toBeInTheDocument();
     expect(screen.queryByText('Active task')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: /Completed/i }));
+    fireEvent.click(screen.getByRole('link', { name: /Đã hoàn thành/i }));
     expect(await screen.findByText('Done task')).toBeInTheDocument();
     expect(screen.getByText('Completed task')).toBeInTheDocument();
     expect(screen.queryByText('Todo task')).not.toBeInTheDocument();

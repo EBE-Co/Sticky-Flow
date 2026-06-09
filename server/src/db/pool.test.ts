@@ -93,6 +93,7 @@ describe('schema migration coverage', () => {
       'task_tag',
       'change_log_entry',
       'role',
+      'scope_preset',
       'permission',
       'role_permission',
       'user_role',

@@ -10,7 +10,7 @@
 //   2. progress percentage (ProgressBar — Req 15.4)
 //   3. description
 //   4. category
-//   5. assignee (or "Chưa gán" when unassigned — Req 1.4)
+//   5. assignee (or the unassigned indicator when unassigned — Req 1.4)
 //   6. subtask chips (Req 14.3)
 // Tag chips are also shown for every attached Tag (Req 23.10, 23.11). A Task in
 // a "Done" column gets a distinct completed treatment (Req 4.3).
@@ -25,9 +25,7 @@ import { TitleStatusIcon } from './TitleStatusIcon.js';
 import { SubtaskChip } from './SubtaskChip.js';
 import { TagChip } from './TagChip.js';
 import { stickyColorClass, stickyTilt } from './sticky.js';
-
-/** Indicator shown in the assignee slot when a Task has no assignee (Req 1.4). */
-export const UNASSIGNED_LABEL = 'Chưa gán';
+import { useI18n } from '../i18n/index.js';
 
 export interface TaskCardProps {
   task: Task;
@@ -44,8 +42,9 @@ export interface TaskCardProps {
   onDragEnd?: (task: Task) => void;
 }
 
-/** Assignee avatar + name, or the "Chưa gán" indicator when unassigned. */
+/** Assignee avatar + name, or the unassigned indicator (Req 1.4) when unassigned. */
 function AssigneeSlot({ task }: { task: Task }): JSX.Element {
+  const { t } = useI18n();
   if (task.assignee === null) {
     return (
       <span
@@ -55,7 +54,7 @@ function AssigneeSlot({ task }: { task: Task }): JSX.Element {
         <span className="material-symbols-outlined text-[16px] leading-none" aria-hidden="true">
           person_off
         </span>
-        {UNASSIGNED_LABEL}
+        {t('task.unassigned')}
       </span>
     );
   }
@@ -109,6 +108,41 @@ export function TaskCard({
     // (Req 3.1). `effectAllowed = 'move'` reflects a move, not a copy.
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', task.id);
+
+    // Bug 2 fix: cards carry a resting `rotate(...)` tilt and, when done, an
+    // `opacity-75 grayscale-[0.15]` treatment. The browser's default drag image
+    // is a snapshot of that transformed/filtered element, which clips and fades
+    // the rotated corners. Provide an explicit, untransformed, full-opacity
+    // drag image so the whole card renders crisply during the drag. The resting
+    // appearance (Req 3.3) is untouched because we snapshot an offscreen clone.
+    if (typeof event.dataTransfer.setDragImage === 'function') {
+      const source = event.currentTarget;
+      const clone = source.cloneNode(true) as HTMLElement;
+
+      // Neutralize the tilt, opacity, and grayscale filter for the snapshot.
+      clone.style.transform = 'none';
+      clone.style.opacity = '1';
+      clone.style.filter = 'none';
+      // Match the source's rendered size and keep it out of view.
+      clone.style.position = 'fixed';
+      clone.style.top = '-10000px';
+      clone.style.left = '-10000px';
+      clone.style.margin = '0';
+      clone.style.pointerEvents = 'none';
+      clone.style.width = `${source.offsetWidth}px`;
+      clone.classList.remove('opacity-75', 'grayscale-[0.15]');
+
+      document.body.appendChild(clone);
+      event.dataTransfer.setDragImage(clone, source.offsetWidth / 2, source.offsetHeight / 2);
+
+      // Remove the offscreen clone after the browser has captured the snapshot.
+      window.setTimeout(() => {
+        if (clone.parentNode !== null) {
+          clone.parentNode.removeChild(clone);
+        }
+      }, 0);
+    }
+
     onDragStart?.(task);
   };
 

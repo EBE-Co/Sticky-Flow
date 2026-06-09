@@ -1,8 +1,23 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render as baseRender, screen, waitFor } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
 import { duplicateName, validationError } from '@kanban/domain';
 import type { ApiClient, CreatedAccount, RoleAwareSessionUser } from '../api/client.js';
 import { AccountSettingsPanel } from './AccountSettingsPanel.js';
+import { I18nProvider } from '../i18n/index.js';
+
+/** Render wrapped in the i18n provider (Vietnamese default). */
+function render(
+  ui: ReactElement,
+  options?: Parameters<typeof baseRender>[1],
+): ReturnType<typeof baseRender> {
+  return baseRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <I18nProvider defaultLocale="vi">{children}</I18nProvider>
+    ),
+    ...options,
+  });
+}
 
 function client(overrides: Partial<ApiClient> = {}): ApiClient {
   return {

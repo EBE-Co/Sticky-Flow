@@ -15,6 +15,7 @@ import type {
   PaginatedResponse,
 } from '../api/client.js';
 import { formatDateTime } from './dateFormat.js';
+import { useI18n } from '../i18n/index.js';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -51,23 +52,24 @@ export interface AuditLogUIProps {
 // ---------------------------------------------------------------------------
 
 function ResultBadge({ result }: { result: AdminAuditEvent['result'] }): JSX.Element {
+  const { t } = useI18n();
   if (result === 'success') {
     return (
       <span className="inline-flex items-center rounded-full bg-secondary-container px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-on-secondary-container">
-        Success
+        {t('admin.audit.success')}
       </span>
     );
   }
   if (result === 'failure') {
     return (
       <span className="inline-flex items-center rounded-full bg-error-container px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-on-error-container">
-        Failure
+        {t('admin.audit.failure')}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center rounded-full bg-surface-container-highest px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-on-surface-variant">
-      Rejected
+      {t('admin.audit.rejected')}
     </span>
   );
 }
@@ -83,36 +85,38 @@ function Pagination({
   total: number;
   onPageChange: (p: number) => void;
 }): JSX.Element | null {
+  const { t } = useI18n();
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   if (totalPages <= 1) return null;
   return (
-    <nav aria-label="Audit log pagination" className="mt-4 flex items-center justify-center gap-3">
+    <nav aria-label={t('admin.audit.pagination')} className="mt-4 flex items-center justify-center gap-3">
       <button
         type="button"
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
         className="rounded-lg border border-outline px-3 py-1 text-body-sm disabled:opacity-40"
-        aria-label="Previous page"
+        aria-label={t('admin.pagination.previous')}
       >
-        ← Prev
+        {t('admin.pagination.prev')}
       </button>
       <span className="text-body-sm text-on-surface-variant">
-        Page {page} of {totalPages}
+        {t('admin.pagination.page', { current: String(page), total: String(totalPages) })}
       </span>
       <button
         type="button"
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
         className="rounded-lg border border-outline px-3 py-1 text-body-sm disabled:opacity-40"
-        aria-label="Next page"
+        aria-label={t('admin.pagination.nextPage')}
       >
-        Next →
+        {t('admin.pagination.next')}
       </button>
     </nav>
   );
 }
 
 function LegacyTokenWarning(): JSX.Element {
+  const { t } = useI18n();
   return (
     <div
       role="alert"
@@ -124,12 +128,10 @@ function LegacyTokenWarning(): JSX.Element {
       </span>
       <div>
         <p className="text-body-sm font-semibold text-on-error-container">
-          Legacy global token mode is active
+          {t('admin.legacyTokenWarningTitle')}
         </p>
         <p className="mt-1 text-body-sm text-on-error-container">
-          Global token mode is not recommended for team hosted deployment. All MCP clients share a
-          single credential, preventing per-user audit trails and independent revocation. Convert the
-          legacy token to per-user tokens in the MCP Token Administration panel.
+          {t('admin.legacyTokenWarningBody')}
         </p>
       </div>
     </div>
@@ -173,6 +175,7 @@ function FilterPanel({
   onApply: () => void;
   onReset: () => void;
 }): JSX.Element {
+  const { t } = useI18n();
   const update = (key: keyof FilterState, value: string): void => {
     onChange({ ...filters, [key]: value });
   };
@@ -186,11 +189,11 @@ function FilterPanel({
     <form
       className="mb-4 grid gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:grid-cols-2 lg:grid-cols-4"
       onSubmit={handleSubmit}
-      aria-label="Audit log filters"
+      aria-label={t('admin.audit.filtersLabel')}
       data-testid="audit-filters"
     >
       <label className="block text-body-sm">
-        Start time
+        {t('admin.audit.startTime')}
         <input
           type="datetime-local"
           value={filters.startTime}
@@ -201,7 +204,7 @@ function FilterPanel({
       </label>
 
       <label className="block text-body-sm">
-        End time
+        {t('admin.audit.endTime')}
         <input
           type="datetime-local"
           value={filters.endTime}
@@ -212,10 +215,10 @@ function FilterPanel({
       </label>
 
       <label className="block text-body-sm">
-        Actor ID
+        {t('admin.audit.actorId')}
         <input
           type="text"
-          placeholder="User or agent ID"
+          placeholder={t('admin.audit.actorIdPlaceholder')}
           value={filters.actorId}
           onChange={(e) => update('actorId', e.target.value)}
           className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 text-body-sm"
@@ -224,14 +227,14 @@ function FilterPanel({
       </label>
 
       <label className="block text-body-sm">
-        Origin
+        {t('admin.audit.origin')}
         <select
           value={filters.origin}
           onChange={(e) => update('origin', e.target.value)}
           className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 text-body-sm"
           data-testid="filter-origin"
         >
-          <option value="">All</option>
+          <option value="">{t('admin.audit.all')}</option>
           {ORIGIN_OPTIONS.map((o) => (
             <option key={o} value={o}>{o}</option>
           ))}
@@ -239,10 +242,10 @@ function FilterPanel({
       </label>
 
       <label className="block text-body-sm">
-        Project ID
+        {t('admin.audit.projectId')}
         <input
           type="text"
-          placeholder="Project ID"
+          placeholder={t('admin.audit.projectIdPlaceholder')}
           value={filters.projectId}
           onChange={(e) => update('projectId', e.target.value)}
           className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 text-body-sm"
@@ -251,14 +254,14 @@ function FilterPanel({
       </label>
 
       <label className="block text-body-sm">
-        Action type
+        {t('admin.audit.actionType')}
         <select
           value={filters.action}
           onChange={(e) => update('action', e.target.value)}
           className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 text-body-sm"
           data-testid="filter-action"
         >
-          <option value="">All</option>
+          <option value="">{t('admin.audit.all')}</option>
           {ACTION_OPTIONS.map((a) => (
             <option key={a} value={a}>{a}</option>
           ))}
@@ -266,25 +269,25 @@ function FilterPanel({
       </label>
 
       <label className="block text-body-sm">
-        Target type
+        {t('admin.audit.targetType')}
         <select
           value={filters.targetType}
           onChange={(e) => update('targetType', e.target.value)}
           className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 text-body-sm"
           data-testid="filter-target-type"
         >
-          <option value="">All</option>
-          {TARGET_TYPE_OPTIONS.map((t) => (
-            <option key={t} value={t}>{t}</option>
+          <option value="">{t('admin.audit.all')}</option>
+          {TARGET_TYPE_OPTIONS.map((tt) => (
+            <option key={tt} value={tt}>{tt}</option>
           ))}
         </select>
       </label>
 
       <label className="block text-body-sm">
-        Target ID
+        {t('admin.audit.targetId')}
         <input
           type="text"
-          placeholder="Target entity ID"
+          placeholder={t('admin.audit.targetIdPlaceholder')}
           value={filters.targetId}
           onChange={(e) => update('targetId', e.target.value)}
           className="mt-1 w-full rounded-xl bg-surface-container-high px-3 py-2 text-body-sm"
@@ -298,7 +301,7 @@ function FilterPanel({
           className="rounded-xl bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary"
           data-testid="filter-apply"
         >
-          Apply filters
+          {t('admin.applyFilters')}
         </button>
         <button
           type="button"
@@ -306,7 +309,7 @@ function FilterPanel({
           className="rounded-xl border border-outline px-4 py-2 text-body-sm"
           data-testid="filter-reset"
         >
-          Reset
+          {t('admin.resetFilters')}
         </button>
       </div>
     </form>
@@ -318,6 +321,7 @@ function FilterPanel({
 // ---------------------------------------------------------------------------
 
 export function AuditLogUI({ client }: AuditLogUIProps): JSX.Element {
+  const { t } = useI18n();
   const [events, setEvents] = useState<AdminAuditEvent[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -345,7 +349,7 @@ export function AuditLogUI({ client }: AuditLogUIProps): JSX.Element {
   const fetchAuditLog = useCallback(
     async (targetPage: number) => {
       if (client.adminGetAuditLog === undefined) {
-        setError('Audit log is not available.');
+        setError(t('admin.auditLogNotAvailable'));
         setLoading(false);
         return;
       }
@@ -359,12 +363,12 @@ export function AuditLogUI({ client }: AuditLogUIProps): JSX.Element {
         setTotal(result.total);
         setPage(result.page);
       } catch {
-        setError('Failed to load audit log.');
+        setError(t('admin.failedLoadAuditLog'));
       } finally {
         setLoading(false);
       }
     },
-    [client, buildApiFilters],
+    [client, buildApiFilters, t],
   );
 
   const fetchLegacyStatus = useCallback(async () => {
@@ -416,28 +420,28 @@ export function AuditLogUI({ client }: AuditLogUIProps): JSX.Element {
       )}
 
       {loading && events.length === 0 ? (
-        <p className="text-body-md text-on-surface-variant" role="status">Loading audit log…</p>
+        <p className="text-body-md text-on-surface-variant" role="status">{t('admin.loadingAuditLog')}</p>
       ) : (
         <>
           <div className="mb-2 flex items-center justify-between">
             <p className="text-body-sm text-on-surface-variant">
-              {total} event{total !== 1 ? 's' : ''} total
+              {t('admin.eventsTotal', { count: String(total) })}
             </p>
           </div>
 
           {/* Audit event table (Req 8.5 — redacted metadata only) */}
           <div className="overflow-x-auto rounded-2xl border border-outline-variant">
-            <table className="w-full text-left text-body-sm" aria-label="Audit log events">
+            <table className="w-full text-left text-body-sm" aria-label={t('admin.audit.eventsTable')}>
               <thead className="bg-surface-container-high text-on-surface-variant">
                 <tr>
-                  <th className="px-3 py-2 font-semibold">Time</th>
-                  <th className="px-3 py-2 font-semibold">Actor</th>
-                  <th className="px-3 py-2 font-semibold">Origin</th>
-                  <th className="px-3 py-2 font-semibold">Action</th>
-                  <th className="px-3 py-2 font-semibold">Target</th>
-                  <th className="px-3 py-2 font-semibold">Project</th>
-                  <th className="px-3 py-2 font-semibold">Result</th>
-                  <th className="px-3 py-2 font-semibold">Metadata</th>
+                  <th className="px-3 py-2 font-semibold">{t('admin.table.time')}</th>
+                  <th className="px-3 py-2 font-semibold">{t('admin.table.actor')}</th>
+                  <th className="px-3 py-2 font-semibold">{t('admin.table.origin')}</th>
+                  <th className="px-3 py-2 font-semibold">{t('admin.table.action')}</th>
+                  <th className="px-3 py-2 font-semibold">{t('admin.table.target')}</th>
+                  <th className="px-3 py-2 font-semibold">{t('admin.table.project')}</th>
+                  <th className="px-3 py-2 font-semibold">{t('admin.table.result')}</th>
+                  <th className="px-3 py-2 font-semibold">{t('admin.table.metadata')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -488,7 +492,7 @@ export function AuditLogUI({ client }: AuditLogUIProps): JSX.Element {
                 {events.length === 0 && !loading && (
                   <tr>
                     <td colSpan={8} className="px-3 py-6 text-center text-on-surface-variant">
-                      No audit events found.
+                      {t('admin.noAuditEvents')}
                     </td>
                   </tr>
                 )}
@@ -509,6 +513,7 @@ export function AuditLogUI({ client }: AuditLogUIProps): JSX.Element {
 
 /** Renders only redacted audit metadata — secrets are already stripped server-side. */
 function RedactedMetadata({ metadata }: { metadata: Record<string, unknown> }): JSX.Element {
+  const { t } = useI18n();
   const entries = Object.entries(metadata);
   if (entries.length === 0) {
     return <span className="text-on-surface-variant">—</span>;
@@ -517,7 +522,7 @@ function RedactedMetadata({ metadata }: { metadata: Record<string, unknown> }): 
   return (
     <details className="cursor-pointer" data-testid="metadata-details">
       <summary className="text-[11px] text-on-surface-variant hover:text-on-surface">
-        {entries.length} field{entries.length !== 1 ? 's' : ''}
+        {t('admin.audit.fields', { count: String(entries.length) })}
       </summary>
       <dl className="mt-1 space-y-0.5 text-[11px]">
         {entries.map(([key, value]) => (

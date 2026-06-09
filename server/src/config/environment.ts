@@ -230,6 +230,32 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
   };
 }
 
-export function summarizeConfig(config: Config): string {
-  return `port=${config.port} db=${config.database.host}:${config.database.port}/${config.database.database} env=${config.environment}`;
+/**
+ * A log-safe projection of {@link Config} with every secret field replaced by
+ * `[REDACTED]`. Non-secret fields (host, port, environment, URLs) remain
+ * visible for startup diagnostics. The MCP auth token stays `null` in per-token
+ * mode and is redacted when a legacy global token is configured.
+ */
+export interface ConfigSummary {
+  readonly environment: string;
+  readonly isProduction: boolean;
+  readonly port: number;
+  readonly database: { readonly host: string; readonly port: number; readonly database: string; readonly user: string; readonly password: string };
+  readonly session: { readonly secret: string; readonly ttlSeconds: number; readonly cookieSecure: boolean; readonly cookieHttpOnly: boolean; readonly cookieSameSite: string };
+  readonly mcp: { readonly authToken: string | null; readonly publicUrl: string };
+  readonly cors: { readonly trustedOrigins: readonly string[] };
+}
+
+const REDACTED = '[REDACTED]' as const;
+
+export function summarizeConfig(config: Config): ConfigSummary {
+  return {
+    environment: config.environment,
+    isProduction: config.isProduction,
+    port: config.port,
+    database: { ...config.database, password: REDACTED },
+    session: { ...config.session, secret: REDACTED },
+    mcp: { authToken: config.mcp.authToken === null ? null : REDACTED, publicUrl: config.mcp.publicUrl },
+    cors: { trustedOrigins: config.cors.trustedOrigins },
+  };
 }

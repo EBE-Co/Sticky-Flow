@@ -50,7 +50,7 @@ export async function forwardJsonRpcRequest(
   try {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
+      'Accept': 'application/json, text/event-stream',
       'Authorization': `Bearer ${config.mcpToken}`,
     };
 
@@ -65,13 +65,50 @@ export async function forwardJsonRpcRequest(
       signal: controller.signal,
     });
 
-    // Read response body as text first, then parse
-    const responseText = await response.text();
+    const responseSessionId = response.headers.get('mcp-session-id') ?? undefined;
+    const contentType = response.headers.get('content-type') ?? '';
+
     let body: unknown;
     try {
-      body = JSON.parse(responseText);
+      if (contentType.includes('text/event-stream')) {
+        // Read SSE stream and extract the first complete "data:" message
+        const reader = response.body?.getReader();
+        if (!reader) {
+          body = { jsonrpc: '2.0', id: null, error: { code: -32603, message: 'No response body' } };
+        } else {
+          const decoder = new TextDecoder();
+          let accumulated = '';
+          let done = false;
+          while (!done) {
+            const chunk = await reader.read();
+            if (chunk.done) { done = true; break; }
+            accumulated += decoder.decode(chunk.value, { stream: true });
+            // Check if we have a complete SSE message (ends with double newline)
+            if (accumulated.includes('\n\n')) {
+              done = true;
+              // Cancel the rest of the stream
+              reader.cancel().catch(() => {});
+            }
+          }
+          const dataLines = accumulated.split('\n')
+            .filter((line) => line.startsWith('data: '))
+            .map((line) => line.slice(6));
+          if (dataLines.length > 0) {
+            body = JSON.parse(dataLines.join(''));
+          } else {
+            // No data lines — might be a 202 Accepted for notifications
+            body = null;
+          }
+        }
+      } else {
+        const responseText = await response.text();
+        if (responseText.length === 0) {
+          body = null;
+        } else {
+          body = JSON.parse(responseText);
+        }
+      }
     } catch {
-      // If response is not JSON, wrap the text in a protocol error
       body = {
         jsonrpc: '2.0',
         id: null,
@@ -81,8 +118,6 @@ export async function forwardJsonRpcRequest(
         },
       };
     }
-
-    const responseSessionId = response.headers.get('mcp-session-id') ?? undefined;
 
     return {
       status: response.status,

@@ -14,17 +14,36 @@
 //
 // Requirements: 2.1, 2.2, 2.5, 2.6, 2.7, 2.8, 10.1
 
-import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import type { McpToolDefinition } from './tools.js';
+import { CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { MCP_TOOLS } from './tools.js';
 import type { McpToolDispatcher } from './handler.js';
 import type { TokenService } from './tokenService.js';
 import type { LegacyTokenConversionService } from './legacyTokenConversion.js';
 import type { AuthService } from '../auth/authService.js';
-import type { OperationContext } from '@kanban/domain';
+import type { OperationContext, OwnerType } from '@kanban/domain';
+
+/**
+ * Derives a human-readable attribution name from a token owner id when no
+ * account display name can be resolved (e.g. the owner record is missing or no
+ * resolver was wired). Strips a leading owner-type prefix and appends the owner
+ * type, so `('agent', 'agent-admin')` → `"admin agent"`. This is a last-resort
+ * fallback; production wiring resolves the real `ai_agent`/`user` display name.
+ */
+export function humanizeOwnerName(ownerType: OwnerType, ownerId: string): string {
+  let core = ownerId;
+  const prefix = `${ownerType}-`;
+  if (core.toLowerCase().startsWith(prefix)) {
+    core = core.slice(prefix.length);
+  }
+  core = core.replace(/[-_]+/g, ' ').trim();
+  if (core.length === 0) {
+    return ownerId;
+  }
+  return `${core} ${ownerType}`;
+}
 
 // ─── Configuration ─────────────────────────────────────────────────────────────
 
@@ -40,6 +59,17 @@ export interface McpHttpTransportOptions {
   legacyTokenService?: LegacyTokenConversionService;
   /** Auth service for legacy agent authentication fallback. */
   authService?: AuthService;
+  /**
+   * Resolves a token owner's display name for MCP attribution
+   * (`ownerAgentId → ai_agent.display_name`, `ownerUserId → user.display_name`).
+   * When omitted, or when it returns `undefined`, the transport falls back to a
+   * humanized form of the owner id. The token's free-text `displayName` is
+   * never used for attribution (Bug 4).
+   */
+  resolveOwnerDisplayName?: (
+    ownerType: OwnerType,
+    ownerId: string,
+  ) => Promise<string | undefined> | string | undefined;
   /** The route path for MCP endpoint. Defaults to '/mcp'. */
   path?: string;
   /** Whether to use stateful sessions. Defaults to true. */
@@ -162,59 +192,49 @@ function createMcpServerInstance(
     },
   );
 
-  // Register each tool from the catalog
-  for (const tool of MCP_TOOLS) {
-    registerToolOnServer(server, tool, dispatcher, authenticatedCtx);
-  }
-
-  return server;
-}
-
-/**
- * Registers a single tool definition onto an McpServer instance.
- * The tool handler delegates to the McpToolDispatcher.dispatch method.
- */
-function registerToolOnServer(
-  server: McpServer,
-  tool: McpToolDefinition,
-  dispatcher: McpToolDispatcher,
-  ctx: OperationContext,
-): void {
-  server.tool(
-    tool.name,
-    tool.description,
-    // The SDK handles input validation; we pass through to dispatcher
-    async (args: Record<string, unknown>) => {
-      try {
-        const result = await dispatcher.dispatch(tool.name, args, ctx);
-        if (result.kind === 'entity') {
-          return {
-            content: [
-              {
-                type: 'text' as const,
-                text: JSON.stringify({ entityId: result.entityId, entityState: result.entityState }),
-              },
-            ],
-          };
-        }
-        // list result
+  // Register a single low-level `tools/call` handler on the underlying Server.
+  //
+  // We deliberately AVOID `McpServer.tool(name, description, cb)`: when a tool
+  // is registered without an input schema, the SDK invokes the callback with
+  // the RequestHandlerExtra object (signal, sessionId, _meta, sendNotification,
+  // …) as its FIRST argument instead of the tool arguments. Those extra fields
+  // then fail our strict (`additionalProperties: false`) schema validation, so
+  // every tool call was rejected. Reading `request.params.arguments` directly
+  // gives us exactly the arguments the client sent (Req 7.3–7.7).
+  server.server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const toolName = request.params.name;
+    const args = (request.params.arguments ?? {}) as Record<string, unknown>;
+    try {
+      const result = await dispatcher.dispatch(toolName, args, authenticatedCtx);
+      if (result.kind === 'entity') {
         return {
           content: [
             {
               type: 'text' as const,
-              text: JSON.stringify({ entities: result.entities }),
+              text: JSON.stringify({ entityId: result.entityId, entityState: result.entityState }),
             },
           ],
         };
-      } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : 'Unknown error';
-        return {
-          content: [{ type: 'text' as const, text: message }],
-          isError: true,
-        };
       }
-    },
-  );
+      // list result
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: JSON.stringify({ entities: result.entities }),
+          },
+        ],
+      };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      return {
+        content: [{ type: 'text' as const, text: message }],
+        isError: true,
+      };
+    }
+  });
+
+  return server;
 }
 
 // ─── Transport registration ────────────────────────────────────────────────────
@@ -245,6 +265,7 @@ export function registerMcpHttpTransport(options: McpHttpTransportOptions): McpH
     tokenService,
     legacyTokenService,
     authService,
+    resolveOwnerDisplayName,
     path = '/mcp',
     stateful = true,
   } = options;
@@ -283,15 +304,28 @@ export function registerMcpHttpTransport(options: McpHttpTransportOptions): McpH
     try {
       const authResult = await tokenService.authenticate(bearerToken);
       const authenticatedToken = authResult.token;
+      const ownerId = authenticatedToken.ownerType === 'user'
+        ? authenticatedToken.ownerUserId!
+        : authenticatedToken.ownerAgentId!;
+      // Attribute MCP changes to the linked account's agent/user name resolved
+      // from the token owner — never the token's free-text label (Bug 4).
+      let displayName: string | undefined;
+      if (resolveOwnerDisplayName) {
+        displayName = await resolveOwnerDisplayName(authenticatedToken.ownerType, ownerId);
+      }
+      if (!displayName) {
+        displayName = humanizeOwnerName(authenticatedToken.ownerType, ownerId);
+      }
       ctx = {
         actor: {
-          id: authenticatedToken.ownerType === 'user'
-            ? authenticatedToken.ownerUserId!
-            : authenticatedToken.ownerAgentId!,
-          displayName: authenticatedToken.displayName,
+          id: ownerId,
+          displayName,
           type: authenticatedToken.ownerType,
         },
         origin: 'MCP',
+        // Carry the token's project scope so project-gated tools (create_task)
+        // can resolve a project before any write (Bug 1).
+        projectScope: authenticatedToken.scope.projectIds,
       };
     } catch {
       // Per-user/per-agent token auth failed. Try legacy global token fallback
@@ -332,6 +366,23 @@ export function registerMcpHttpTransport(options: McpHttpTransportOptions): McpH
       );
     }
 
+    // Handle tools/list directly — return full inputSchema from our catalog
+    // because MCP SDK v1.29 doesn't expose raw JSON schemas through server.tool().
+    const jsonRpcMsg = body as Record<string, unknown>;
+    if (jsonRpcMsg.method === 'tools/list') {
+      const toolsList = MCP_TOOLS.map((t) => ({
+        name: t.name,
+        description: t.description,
+        inputSchema: t.inputSchema,
+      }));
+      const sseData = JSON.stringify({ jsonrpc: '2.0', id: jsonRpcMsg.id, result: { tools: toolsList } });
+      reply.raw.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+      reply.raw.write(`event: message\ndata: ${sseData}\n\n`);
+      reply.raw.end();
+      reply.hijack();
+      return;
+    }
+
     // 3. Get or create transport and MCP server for this session
     const sessionId = request.headers['mcp-session-id'] as string | undefined;
     let transport: StreamableHTTPServerTransport;
@@ -343,24 +394,14 @@ export function registerMcpHttpTransport(options: McpHttpTransportOptions): McpH
       transport = session.transport;
       mcpServer = session.server;
     } else {
-      // Create new session
+      // Create new stateless transport — each request is independent.
+      // This ensures stdio bridge and remote clients work without session tracking.
       transport = new StreamableHTTPServerTransport({
-        sessionIdGenerator: stateful ? () => randomUUID() : undefined,
+        sessionIdGenerator: undefined,
       });
       mcpServer = createMcpServerInstance(dispatcher, ctx);
 
       await mcpServer.connect(transport);
-
-      if (stateful && transport.sessionId) {
-        activeSessions.set(transport.sessionId, { transport, server: mcpServer });
-
-        // Clean up on close
-        transport.onclose = () => {
-          if (transport.sessionId) {
-            activeSessions.delete(transport.sessionId);
-          }
-        };
-      }
     }
 
     // 4. Delegate to the SDK transport — it handles JSON-RPC dispatch, SSE, etc.
@@ -372,7 +413,15 @@ export function registerMcpHttpTransport(options: McpHttpTransportOptions): McpH
   });
 
   // GET /mcp — SSE endpoint for server-initiated notifications (optional)
+  // Per MCP Streamable HTTP spec: if no session exists, return 405 to signal
+  // the client should use POST for initialize first.
   instance.get(path, async (request: FastifyRequest, reply: FastifyReply) => {
+    // Look up existing session for GET SSE
+    const sessionId = request.headers['mcp-session-id'] as string | undefined;
+    if (!sessionId || !activeSessions.has(sessionId)) {
+      return reply.status(405).header('Allow', 'POST, DELETE').send();
+    }
+
     // Authenticate
     const bearerToken = extractBearerToken(request.headers.authorization);
     if (bearerToken === undefined) {
@@ -390,16 +439,6 @@ export function registerMcpHttpTransport(options: McpHttpTransportOptions): McpH
         jsonrpc: '2.0',
         id: null,
         error: { code: -32001, message: 'Unauthorized: invalid, expired, or revoked MCP token.' },
-      });
-    }
-
-    // Look up existing session for GET SSE
-    const sessionId = request.headers['mcp-session-id'] as string | undefined;
-    if (!sessionId || !activeSessions.has(sessionId)) {
-      return reply.status(400).send({
-        jsonrpc: '2.0',
-        id: null,
-        error: { code: -32600, message: 'Invalid Request: session not found. Send initialize first via POST.' },
       });
     }
 

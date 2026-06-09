@@ -4,7 +4,8 @@
 // Validates: Requirements 6.1, 6.8, 14.7
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render as baseRender, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
 import type {
   ApiClient,
   AdminUser,
@@ -12,6 +13,20 @@ import type {
   PaginatedResponse,
 } from '../api/client.js';
 import { AccountManagementUI } from './AccountManagementUI.js';
+import { I18nProvider } from '../i18n/index.js';
+
+/** Render wrapped in the i18n provider (Vietnamese default; admin strings are shared). */
+function render(
+  ui: ReactElement,
+  options?: Parameters<typeof baseRender>[1],
+): ReturnType<typeof baseRender> {
+  return baseRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <I18nProvider defaultLocale="vi">{children}</I18nProvider>
+    ),
+    ...options,
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -94,32 +109,34 @@ describe('<AccountManagementUI>', () => {
       render(<AccountManagementUI client={mockClient()} />);
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
-      const table = screen.getByRole('table', { name: 'User accounts' });
+      const table = screen.getByRole('table', { name: 'Tài khoản người dùng' });
       const headers = within(table).getAllByRole('columnheader');
       const headerTexts = headers.map((h) => h.textContent);
 
-      expect(headerTexts).toContain('Username');
+      expect(headerTexts).toContain('Tên đăng nhập');
       expect(headerTexts).toContain('Email');
-      expect(headerTexts).toContain('Display Name');
+      expect(headerTexts).toContain('Tên hiển thị');
       expect(headerTexts).toContain('Role');
-      expect(headerTexts).toContain('Status');
-      expect(headerTexts).toContain('Created');
-      expect(headerTexts).toContain('Last Login');
-      expect(headerTexts).toContain('Actions');
+      expect(headerTexts).toContain('Trạng thái');
+      expect(headerTexts).toContain('Ngày tạo');
+      expect(headerTexts).toContain('Đăng nhập cuối');
+      expect(headerTexts).toContain('Thao tác');
     });
 
     it('renders user data in the correct columns', async () => {
       render(<AccountManagementUI client={mockClient()} />);
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
-      // Active user fields
-      expect(screen.getByText('alice')).toBeInTheDocument();
-      expect(screen.getByText('alice@example.com')).toBeInTheDocument();
-      expect(screen.getByText('Alice Doe')).toBeInTheDocument();
-      expect(screen.getByText('Admin')).toBeInTheDocument();
+      // Active user fields — scope to Alice's row since both mock users share
+      // the Admin role and created timestamp, so unscoped queries are ambiguous.
+      const aliceRow = screen.getByTestId('user-row-u1');
+      expect(within(aliceRow).getByText('alice')).toBeInTheDocument();
+      expect(within(aliceRow).getByText('alice@example.com')).toBeInTheDocument();
+      expect(within(aliceRow).getByText('Alice Doe')).toBeInTheDocument();
+      expect(within(aliceRow).getByText('Admin')).toBeInTheDocument();
       // Formatted timestamps
-      expect(screen.getByText('2024-01-15 10:00')).toBeInTheDocument();
-      expect(screen.getByText('2024-06-01 08:30')).toBeInTheDocument();
+      expect(within(aliceRow).getByText('2024-01-15 10:00')).toBeInTheDocument();
+      expect(within(aliceRow).getByText('2024-06-01 08:30')).toBeInTheDocument();
     });
 
     it('shows dash for null lastLoginAt', async () => {
@@ -150,18 +167,18 @@ describe('<AccountManagementUI>', () => {
       render(<AccountManagementUI client={mockClient()} />);
       await waitFor(() => expect(screen.getByText('bob')).toBeInTheDocument());
 
-      const badge = screen.getByLabelText('Account disabled');
+      const badge = screen.getByLabelText('Tài khoản bị vô hiệu hóa');
       expect(badge).toBeInTheDocument();
-      expect(badge.textContent).toBe('Disabled');
+      expect(badge.textContent).toBe('Vô hiệu hóa');
     });
 
     it('renders "Active" status badge for active users', async () => {
       render(<AccountManagementUI client={mockClient()} />);
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
-      const badge = screen.getByLabelText('Account active');
+      const badge = screen.getByLabelText('Tài khoản đang hoạt động');
       expect(badge).toBeInTheDocument();
-      expect(badge.textContent).toBe('Active');
+      expect(badge.textContent).toBe('Đang hoạt động');
     });
   });
 
@@ -182,11 +199,11 @@ describe('<AccountManagementUI>', () => {
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
       const row = screen.getByTestId('user-row-u1');
-      expect(within(row).getByLabelText('View alice')).toBeInTheDocument();
-      expect(within(row).getByLabelText('Edit alice')).toBeInTheDocument();
-      expect(within(row).getByLabelText('Disable alice')).toBeInTheDocument();
-      expect(within(row).getByLabelText('Reset password for alice')).toBeInTheDocument();
-      expect(within(row).getByLabelText('Delete alice')).toBeInTheDocument();
+      expect(within(row).getByLabelText('Xem alice')).toBeInTheDocument();
+      expect(within(row).getByLabelText('Sửa alice')).toBeInTheDocument();
+      expect(within(row).getByLabelText('Vô hiệu hóa alice')).toBeInTheDocument();
+      expect(within(row).getByLabelText('Đặt lại mật khẩu cho alice')).toBeInTheDocument();
+      expect(within(row).getByLabelText('Xóa alice')).toBeInTheDocument();
     });
 
     it('shows Enable button for disabled users instead of Disable', async () => {
@@ -194,8 +211,8 @@ describe('<AccountManagementUI>', () => {
       await waitFor(() => expect(screen.getByText('bob')).toBeInTheDocument());
 
       const row = screen.getByTestId('user-row-u2');
-      expect(within(row).getByLabelText('Enable bob')).toBeInTheDocument();
-      expect(within(row).queryByLabelText('Disable bob')).not.toBeInTheDocument();
+      expect(within(row).getByLabelText('Kích hoạt bob')).toBeInTheDocument();
+      expect(within(row).queryByLabelText('Vô hiệu hóa bob')).not.toBeInTheDocument();
     });
   });
 
@@ -210,7 +227,7 @@ describe('<AccountManagementUI>', () => {
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
       fireEvent.click(screen.getByTestId('create-user-btn'));
-      await waitFor(() => expect(screen.getByRole('dialog', { name: 'Create user' })).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByRole('dialog', { name: /tạo người dùng/i })).toBeInTheDocument());
 
       fireEvent.change(screen.getByTestId('create-username'), { target: { value: 'newuser' } });
       fireEvent.change(screen.getByTestId('create-email'), { target: { value: 'new@test.com' } });
@@ -242,7 +259,7 @@ describe('<AccountManagementUI>', () => {
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
       fireEvent.click(screen.getByTestId('create-user-btn'));
-      await waitFor(() => expect(screen.getByRole('dialog', { name: 'Create user' })).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByRole('dialog', { name: /tạo người dùng/i })).toBeInTheDocument());
 
       fireEvent.change(screen.getByTestId('create-username'), { target: { value: 'alice' } });
       fireEvent.change(screen.getByTestId('create-email'), { target: { value: 'dup@test.com' } });
@@ -266,8 +283,8 @@ describe('<AccountManagementUI>', () => {
       render(<AccountManagementUI client={client} />);
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
-      fireEvent.click(screen.getByLabelText('Edit alice'));
-      await waitFor(() => expect(screen.getByRole('dialog', { name: /Edit user/ })).toBeInTheDocument());
+      fireEvent.click(screen.getByLabelText('Sửa alice'));
+      await waitFor(() => expect(screen.getByRole('dialog', { name: /sửa người dùng/i })).toBeInTheDocument());
 
       fireEvent.change(screen.getByTestId('edit-displayname'), { target: { value: 'Alice Updated' } });
       fireEvent.click(screen.getByTestId('edit-submit'));
@@ -286,8 +303,8 @@ describe('<AccountManagementUI>', () => {
       render(<AccountManagementUI client={client} />);
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
-      fireEvent.click(screen.getByLabelText('Edit alice'));
-      await waitFor(() => expect(screen.getByRole('dialog', { name: /Edit user/ })).toBeInTheDocument());
+      fireEvent.click(screen.getByLabelText('Sửa alice'));
+      await waitFor(() => expect(screen.getByRole('dialog', { name: /sửa người dùng/i })).toBeInTheDocument());
 
       fireEvent.change(screen.getByTestId('edit-email'), { target: { value: 'taken@test.com' } });
       fireEvent.click(screen.getByTestId('edit-submit'));
@@ -308,7 +325,7 @@ describe('<AccountManagementUI>', () => {
       render(<AccountManagementUI client={client} />);
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
-      fireEvent.click(screen.getByLabelText('Disable alice'));
+      fireEvent.click(screen.getByLabelText('Vô hiệu hóa alice'));
 
       await waitFor(() => {
         expect(client.adminDisableUser).toHaveBeenCalledWith('u1');
@@ -320,7 +337,7 @@ describe('<AccountManagementUI>', () => {
       render(<AccountManagementUI client={client} />);
       await waitFor(() => expect(screen.getByText('bob')).toBeInTheDocument());
 
-      fireEvent.click(screen.getByLabelText('Enable bob'));
+      fireEvent.click(screen.getByLabelText('Kích hoạt bob'));
 
       await waitFor(() => {
         expect(client.adminEnableUser).toHaveBeenCalledWith('u2');
@@ -338,7 +355,7 @@ describe('<AccountManagementUI>', () => {
       render(<AccountManagementUI client={client} />);
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
-      fireEvent.click(screen.getByLabelText('Delete alice'));
+      fireEvent.click(screen.getByLabelText('Xóa alice'));
 
       await waitFor(() => {
         expect(client.adminDeleteUser).toHaveBeenCalledWith('u1');
@@ -356,7 +373,7 @@ describe('<AccountManagementUI>', () => {
       render(<AccountManagementUI client={client} />);
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
-      fireEvent.click(screen.getByLabelText('Delete alice'));
+      fireEvent.click(screen.getByLabelText('Xóa alice'));
 
       expect(client.adminDeleteUser).not.toHaveBeenCalled();
     });
@@ -372,8 +389,8 @@ describe('<AccountManagementUI>', () => {
       render(<AccountManagementUI client={client} />);
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
-      fireEvent.click(screen.getByLabelText('Reset password for alice'));
-      await waitFor(() => expect(screen.getByRole('dialog', { name: /Reset password/ })).toBeInTheDocument());
+      fireEvent.click(screen.getByLabelText('Đặt lại mật khẩu cho alice'));
+      await waitFor(() => expect(screen.getByRole('dialog', { name: /đặt lại mật khẩu/i })).toBeInTheDocument());
 
       fireEvent.change(screen.getByTestId('reset-password-input'), { target: { value: 'NewPass456' } });
       fireEvent.click(screen.getByTestId('reset-password-submit'));
@@ -390,8 +407,8 @@ describe('<AccountManagementUI>', () => {
       render(<AccountManagementUI client={client} />);
       await waitFor(() => expect(screen.getByText('alice')).toBeInTheDocument());
 
-      fireEvent.click(screen.getByLabelText('Reset password for alice'));
-      await waitFor(() => expect(screen.getByRole('dialog', { name: /Reset password/ })).toBeInTheDocument());
+      fireEvent.click(screen.getByLabelText('Đặt lại mật khẩu cho alice'));
+      await waitFor(() => expect(screen.getByRole('dialog', { name: /đặt lại mật khẩu/i })).toBeInTheDocument());
 
       fireEvent.change(screen.getByTestId('reset-password-input'), { target: { value: 'abc' } });
       fireEvent.click(screen.getByTestId('reset-password-submit'));
@@ -409,17 +426,17 @@ describe('<AccountManagementUI>', () => {
   describe('loading and error states', () => {
     it('shows loading state initially', () => {
       const client = mockClient({
-        adminListUsers: vi.fn(() => new Promise(() => {})), // never resolves
+        adminListUsers: vi.fn((): Promise<PaginatedResponse<AdminUser>> => new Promise(() => {})), // never resolves
       });
       render(<AccountManagementUI client={client} />);
-      expect(screen.getByRole('status')).toHaveTextContent('Loading users…');
+      expect(screen.getByRole('status')).toHaveTextContent('Đang tải người dùng…');
     });
 
     it('shows error when adminListUsers is unavailable', async () => {
       const client = mockClient({ adminListUsers: undefined });
       render(<AccountManagementUI client={client} />);
       await waitFor(() => {
-        expect(screen.getByRole('alert')).toHaveTextContent('Admin user management is not available.');
+        expect(screen.getByRole('alert')).toHaveTextContent('Chức năng quản lý người dùng chưa sẵn sàng.');
       });
     });
 
@@ -429,7 +446,7 @@ describe('<AccountManagementUI>', () => {
       });
       render(<AccountManagementUI client={client} />);
       await waitFor(() => {
-        expect(screen.getByRole('alert')).toHaveTextContent('Failed to load users.');
+        expect(screen.getByRole('alert')).toHaveTextContent('Không thể tải danh sách người dùng.');
       });
     });
   });

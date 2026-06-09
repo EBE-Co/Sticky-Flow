@@ -536,7 +536,7 @@ describe('Cross-cutting API Integration Tests (task 8.4)', () => {
       });
       expect(res.statusCode).toBe(200);
       const body = res.json();
-      for (const user of body.users) {
+      for (const user of body.items) {
         expect(user).not.toHaveProperty('password');
         expect(user).not.toHaveProperty('passwordHash');
       }
@@ -752,7 +752,7 @@ describe('Cross-cutting API Integration Tests (task 8.4)', () => {
       });
       expect(res.statusCode).toBe(200);
       const body = res.json();
-      expect(body.events).toHaveLength(0);
+      expect(body.items).toHaveLength(0);
       expect(body.total).toBe(0);
       await app.close();
     });
@@ -785,7 +785,7 @@ describe('Cross-cutting API Integration Tests (task 8.4)', () => {
       });
       expect(res.statusCode).toBe(200);
       const body = res.json();
-      for (const token of body) {
+      for (const token of body.items) {
         expect(token.plaintext).toBeUndefined();
         expect(token.tokenHash).toBeUndefined();
         // Metadata is present

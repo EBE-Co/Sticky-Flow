@@ -187,6 +187,9 @@ export async function startServer(): Promise<RunningServer> {
     dispatcher: mcpDispatcher,
     tokenService,
     authService,
+    // Attribute MCP changes to the linked account's agent/user name (Bug 4).
+    resolveOwnerDisplayName: (ownerType, ownerId) =>
+      tokenRepository.getOwnerDisplayName?.(ownerType, ownerId),
   });
 
   // 9. Bind the HTTP port (from Environment_Config). Binds 0.0.0.0 so the

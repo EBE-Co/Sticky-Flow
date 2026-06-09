@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e:mcp": "node scripts/e2e/mcp-flow.mjs",
     "lint": "eslint .",
     "dev:server": "npm run dev --workspace @kanban/server",
     "dev:client": "npm run dev --workspace @kanban/client",
